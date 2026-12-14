@@ -1,39 +1,78 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { motion, useScroll, useTransform, useSpring, AnimatePresence } from "framer-motion";
+import { useModalScrollLock } from "./modalScrollLock";
 
 /**
  * PROJECT ITEM COMPONENT
- * Implements alternating layout and scroll-synced bidirectional animations.
+ * Implements alternating layout, independent 2s screenshot carousel, and scroll-synced bidirectional animations.
  */
 export function ProjectItem({ project, index, isMobile, onPlayVideo }) {
   const containerRef = useRef(null);
   const [imgHover, setImgHover] = useState(false);
+  const [imgIndex, setImgIndex] = useState(0);
+
+  const images = useMemo(
+    () => (project.imgs?.length ? project.imgs : project.img ? [project.img] : []),
+    [project.imgs, project.img]
+  );
+
+  useEffect(() => {
+    if (images.length <= 1 || imgHover) return undefined;
+    const interval = setInterval(() => {
+      setImgIndex((prev) => (prev + 1) % images.length);
+    }, 2000);
+    return () => clearInterval(interval);
+  }, [images.length, imgHover]);
+
+  useEffect(() => {
+    if (images.length <= 1) return undefined;
+    const preloaded = images.map((src) => {
+      const img = new Image();
+      img.src = src;
+      return img;
+    });
+    return () => {
+      preloaded.length = 0;
+    };
+  }, [images]);
+
+  const safeIndex = images.length ? imgIndex % images.length : 0;
+  const currentSrc = images[safeIndex];
+  const primaryLink = project.live || project.repo || null;
   
-  // Scroll tracking for entry/exit animations
+  // Scroll tracking for entry/exit animations (non-preset offset avoids ViewTimeline clipping)
   const { scrollYProgress } = useScroll({
     target: containerRef,
-    offset: ["start end", "end start"]
+    offset: ["start 0.99", "end 0.01"]
+  });
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 260,
+    damping: 32,
+    restDelta: 0.001,
   });
 
   // Entrance & Exit animations mapping
-  // 0 (Bottom) -> 0.3 (Center Focus) -> 0.7 (End Focus) -> 1 (Top)
-  const opacity = useTransform(scrollYProgress, [0, 0.25, 0.75, 1], [0, 1, 1, 0]);
-  const scale = useTransform(scrollYProgress, [0, 0.25, 0.75, 1], [0.9, 1, 1, 0.9]);
+  // 0 (Bottom) -> 0.16 (Center Focus) -> 0.84 (End Focus) -> 1 (Top)
+  const opacity = useTransform(smoothProgress, [0, 0.16, 0.84, 1], [0, 1, 1, 0]);
+  const scale = useTransform(smoothProgress, [0, 0.16, 0.84, 1], [0.92, 1, 1, 0.92]);
   
   // Lateral slide based on side (gentle and smooth)
   const isRight = index % 2 !== 0;
   const xOffset = isRight ? 45 : -45;
   
   // Bidirectional sliding: Comes gently from side, stays center, exits opposite side
-  const x = useTransform(scrollYProgress, [0, 0.3, 0.7, 1], [xOffset, 0, 0, -xOffset]);
-  const reverseX = useTransform(scrollYProgress, [0, 0.3, 0.7, 1], [-xOffset, 0, 0, xOffset]);
+  const x = useTransform(smoothProgress, [0, 0.25, 0.75, 1], [xOffset, 0, 0, -xOffset]);
+  const reverseX = useTransform(smoothProgress, [0, 0.25, 0.75, 1], [-xOffset, 0, 0, xOffset]);
 
   // Gentle Parallax for image
-  const yParallax = useTransform(scrollYProgress, [0, 1], [-25, 25]);
+  const yParallax = useTransform(smoothProgress, [0, 1], [-14, 14]);
 
   const handleImageClick = () => {
-    if (project.live) window.open(project.live, "_blank");
+    if (primaryLink) window.open(primaryLink, "_blank", "noopener,noreferrer");
   };
+
+  const techBadges = project.tech || [];
 
   return (
     <motion.section
@@ -80,59 +119,162 @@ export function ProjectItem({ project, index, isMobile, onPlayVideo }) {
             overflow: "hidden", 
             borderRadius: 14, 
             border: "1px solid rgba(240,236,227,0.1)",
+            background: project.isPortrait
+              ? "radial-gradient(circle at center, rgba(201,168,76,0.08) 0%, var(--bg2) 72%)"
+              : "var(--bg2)",
             boxShadow: imgHover ? "0 30px 60px rgba(0,0,0,0.6)" : "0 20px 40px rgba(0,0,0,0.4)",
-            cursor: "pointer",
+            cursor: primaryLink ? "pointer" : "default",
             transition: "all 0.5s cubic-bezier(0.16, 1, 0.3, 1)",
             aspectRatio: project.cropTop ? "unset" : "16 / 9",
+            height: project.cropTop ? "450px" : "auto",
+            width: "100%",
           }}
         >
-          <motion.img 
-            src={project.img} 
-            alt={project.name}
-            loading="lazy"
-            decoding="async"
-            style={{ 
-              width: "100%", 
-              height: project.cropTop ? "450px" : "100%", 
-              aspectRatio: project.cropTop ? "unset" : "16 / 9",
-              objectFit: "cover",
-              objectPosition: project.cropTop ? "top" : "center",
-              display: "block",
-              y: project.cat === "UI/UX Lab" ? 0 : yParallax, // Disable parallax for UI/UX to save performance
-              scale: 1.05,
-              filter: imgHover ? "brightness(0.3) contrast(1.1)" : "brightness(0.9) contrast(1.1)",
-              transition: "filter 0.4s ease",
+          <motion.div
+            style={{
+              position: "absolute",
+              inset: 0,
+              y: project.cat === "UI/UX Lab" ? 0 : yParallax,
             }}
-          />
+          >
+            <AnimatePresence initial={false} mode="sync">
+              {currentSrc && (
+                project.isPortrait ? (
+                  <motion.div
+                    key={currentSrc}
+                    initial={{ opacity: 0, scale: 0.985 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 1.015 }}
+                    transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      padding: "4% 6%",
+                    }}
+                  >
+                    <img
+                      src={currentSrc}
+                      alt={`${project.name} screenshot ${safeIndex + 1}`}
+                      loading={images.length > 1 ? "eager" : "lazy"}
+                      decoding="async"
+                      style={{
+                        maxWidth: "100%",
+                        maxHeight: "100%",
+                        width: "auto",
+                        height: "100%",
+                        objectFit: "contain",
+                        borderRadius: 12,
+                        border: "1px solid rgba(240,236,227,0.14)",
+                        boxShadow: "0 16px 40px rgba(0,0,0,0.55)",
+                        display: "block",
+                        filter: imgHover ? "brightness(0.3) contrast(1.08)" : "brightness(0.96) contrast(1.05)",
+                        transition: "filter 0.4s ease",
+                      }}
+                    />
+                  </motion.div>
+                ) : (
+                  <motion.img 
+                    key={currentSrc}
+                    src={currentSrc} 
+                    alt={`${project.name} screenshot ${safeIndex + 1}`}
+                    loading={images.length > 1 ? "eager" : "lazy"}
+                    decoding="async"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                    style={{ 
+                      position: "absolute",
+                      inset: 0,
+                      width: "100%", 
+                      height: "100%", 
+                      objectFit: project.cropTop ? "cover" : "contain",
+                      objectPosition: project.cropTop ? "top" : "center",
+                      display: "block",
+                      filter: imgHover ? "brightness(0.3) contrast(1.1)" : "brightness(0.94) contrast(1.06)",
+                      transition: "filter 0.4s ease",
+                    }}
+                  />
+                )
+              )}
+            </AnimatePresence>
+          </motion.div>
           
           {/* IMAGE HOVER OVERLAY */}
-          <div style={{
-            position: "absolute",
-            inset: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            opacity: imgHover ? 1 : 0,
-            transform: imgHover ? "translateY(0)" : "translateY(15px)",
-            transition: "all 0.5s cubic-bezier(0.16, 1, 0.3, 1)",
-            pointerEvents: "none"
-          }}>
+          {primaryLink && (
             <div style={{
-              background: "rgba(201, 168, 76, 0.1)",
-              backdropFilter: "blur(8px)",
-              border: "1px solid var(--gold)",
-              padding: "14px 28px",
-              borderRadius: 4,
-              fontFamily: "var(--mono)",
-              fontSize: "0.75rem",
-              color: "var(--gold)",
-              letterSpacing: "0.2em",
-              fontWeight: 600,
-              textTransform: "uppercase"
+              position: "absolute",
+              inset: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              opacity: imgHover ? 1 : 0,
+              transform: imgHover ? "translateY(0)" : "translateY(15px)",
+              transition: "all 0.5s cubic-bezier(0.16, 1, 0.3, 1)",
+              pointerEvents: "none",
+              zIndex: 2,
             }}>
-              View Project ↗
+              <div style={{
+                background: "rgba(201, 168, 76, 0.1)",
+                backdropFilter: "blur(8px)",
+                border: "1px solid var(--gold)",
+                padding: "14px 28px",
+                borderRadius: 4,
+                fontFamily: "var(--mono)",
+                fontSize: "0.75rem",
+                color: "var(--gold)",
+                letterSpacing: "0.2em",
+                fontWeight: 600,
+                textTransform: "uppercase"
+              }}>
+                {project.live ? "View Project ↗" : "View GitHub ↗"}
+              </div>
             </div>
-          </div>
+          )}
+
+          {images.length > 1 && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                position: "absolute",
+                bottom: 12,
+                left: "50%",
+                transform: "translateX(-50%)",
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "5px 10px",
+                borderRadius: 20,
+                background: "rgba(13,12,10,0.65)",
+                backdropFilter: "blur(6px)",
+                border: "1px solid rgba(240,236,227,0.1)",
+                zIndex: 4,
+              }}
+            >
+              {images.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  aria-label={`View screenshot ${i + 1} of ${images.length}`}
+                  onClick={() => setImgIndex(i)}
+                  data-cur
+                  style={{
+                    width: i === safeIndex ? 16 : 6,
+                    height: 5,
+                    borderRadius: 999,
+                    border: "none",
+                    padding: 0,
+                    background: i === safeIndex ? "var(--gold)" : "rgba(240,236,227,0.35)",
+                    cursor: "pointer",
+                    transition: "all 0.35s cubic-bezier(0.16, 1, 0.3, 1)",
+                  }}
+                />
+              ))}
+            </div>
+          )}
 
           <div style={{
             position: "absolute",
@@ -191,24 +333,26 @@ export function ProjectItem({ project, index, isMobile, onPlayVideo }) {
         </p>
 
         {/* TECH STACK */}
-        <div style={{ 
-          display: "flex", 
-          flexWrap: "wrap", 
-          gap: "0.8rem", 
-          marginBottom: "2.5rem",
-          justifyContent: isMobile ? "flex-start" : (isRight ? "flex-end" : "flex-start")
-        }}>
-          {project.tech.map(t => (
-            <span key={t} style={{
-              fontFamily: "var(--mono)",
-              fontSize: "0.65rem",
-              padding: "6px 12px",
-              border: "1px solid var(--rule)",
-              borderRadius: 4,
-              color: "var(--ink3)"
-            }}>{t}</span>
-          ))}
-        </div>
+        {techBadges.length > 0 && (
+          <div style={{ 
+            display: "flex", 
+            flexWrap: "wrap", 
+            gap: "0.8rem", 
+            marginBottom: "2.5rem",
+            justifyContent: isMobile ? "flex-start" : (isRight ? "flex-end" : "flex-start")
+          }}>
+            {techBadges.map(t => (
+              <span key={t} style={{
+                fontFamily: "var(--mono)",
+                fontSize: "0.65rem",
+                padding: "6px 12px",
+                border: "1px solid var(--rule)",
+                borderRadius: 4,
+                color: "var(--ink3)"
+              }}>{t}</span>
+            ))}
+          </div>
+        )}
 
         {/* BUTTONS */}
         <div style={{ 
@@ -222,7 +366,7 @@ export function ProjectItem({ project, index, isMobile, onPlayVideo }) {
           ) : (
             <>
               {project.live && <ProjectButton href={project.live} label="Live" highlight />}
-              {project.repo && <ProjectButton href={project.repo} label="Source" />}
+              {project.repo && !project.hideRepo && <ProjectButton href={project.repo} label="GitHub" />}
               {project.videoId && <ProjectButton onClick={() => onPlayVideo(project.videoId)} label="Demo" />}
             </>
           )}
@@ -303,48 +447,35 @@ export function CertificatesGrid({ certs, isMobile }) {
 }
 
 function CertModal({ cert, onClose, isMobile }) {
-  const scrollYRef = useRef(0);
   const [imgIndex, setImgIndex] = useState(0);
 
+  useModalScrollLock(onClose);
+
   useEffect(() => {
-    scrollYRef.current = window.scrollY;
-    document.body.style.overflow = "hidden";
-    
     if (cert.imgs && cert.imgs.length > 1) {
       const interval = setInterval(() => {
         setImgIndex((prev) => (prev + 1) % cert.imgs.length);
       }, 3000);
-      return () => {
-        clearInterval(interval);
-        document.body.style.overflow = "";
-      };
+      return () => clearInterval(interval);
     }
-
-    return () => {
-      document.body.style.overflow = "";
-    };
+    return undefined;
   }, [cert.imgs]);
-
-  const handleClose = () => {
-    onClose();
-    window.requestAnimationFrame(() => {
-      window.scrollTo(0, scrollYRef.current);
-    });
-  };
 
   const handleBackdropClick = (e) => {
     if (e.target === e.currentTarget) {
-      handleClose();
+      onClose();
     }
   };
 
-return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <div 
       onClick={handleBackdropClick}
       style={{
         position: "fixed",
         inset: 0,
-        zIndex: 999999,
+        zIndex: 99990,
         background: "rgba(13,12,10,0.94)",
         backdropFilter: "blur(14px)",
         display: "flex",
@@ -365,7 +496,7 @@ return (
         }}
       >
         <div style={{ display: "flex", justifyContent: "flex-end", padding: "10px 14px", borderBottom: "1px solid var(--rule)" }}>
-          <button data-cur onClick={handleClose}
+          <button data-cur onClick={onClose}
             style={{ 
               fontFamily: "var(--mono)", 
               fontSize: "0.68rem", 
@@ -400,7 +531,8 @@ return (
           />
         </div>
       </motion.div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

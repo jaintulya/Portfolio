@@ -8,7 +8,9 @@ import Lenis from 'lenis';
 import { GitHubCalendar } from 'react-github-calendar';
 import { Tooltip } from 'react-tooltip';
 import 'react-tooltip/dist/react-tooltip.css';
+import { createPortal } from "react-dom";
 import { ProjectItem, CertificatesGrid } from "./ProjectLayouts";
+import { registerLenis, useModalScrollLock } from "./modalScrollLock";
 import React from "react";
 
 /* ═══════════════════════════════════ DATA ═══ */
@@ -86,116 +88,184 @@ const D = {
   ],
   projects: [
     {
-      name: "Shaadi Pitara", year: "2026",
-      desc: "Cinematic wedding reels and visual storytelling studio platform based in Ahmedabad. Built with Next.js, featuring elegant editorial typography, dynamic media showcases, and smooth responsive storytelling for luxury weddings.",
+      id: "freelanceflow",
+      name: "FreelanceFlow",
+      year: "2026",
+      desc: "A full-stack freelancer management platform designed to simplify the entire freelance workflow. Manage clients, projects, tasks, deliverables, payments, invoices, financial reports, and project progress through a centralized dashboard.",
+      tech: ["Next.js 15", "TypeScript", "MongoDB", "Mongoose", "Auth.js", "Tailwind CSS", "shadcn/ui", "Recharts", "Framer Motion"],
+      imgs: [
+        "https://res.cloudinary.com/dob8kltpc/image/upload/v1797242926/Screenshot_2026-12-14_153649_p4pjlh.png",
+        "https://res.cloudinary.com/dob8kltpc/image/upload/v1797242926/Screenshot_2026-12-14_153600_ytjwzz.png",
+        "https://res.cloudinary.com/dob8kltpc/image/upload/v1797242917/Screenshot_2026-12-14_153736_cmpy4o.png",
+        "https://res.cloudinary.com/dob8kltpc/image/upload/v1797242924/Screenshot_2026-12-14_153703_znigqv.png",
+        "https://res.cloudinary.com/dob8kltpc/image/upload/v1797242925/Screenshot_2026-12-14_153508_kt97xp.png",
+        "https://res.cloudinary.com/dob8kltpc/image/upload/v1797242926/Screenshot_2026-12-14_153631_knkvc4.png",
+      ],
+      live: "https://freelance-manage-project.vercel.app/",
+      repo: "https://github.com/jaintulya/Freelance-client",
+      cat: "Full Stack",
+      cats: ["Full Stack"],
+    },
+    {
+      id: "hajri",
+      name: "Hajri",
+      year: "2026",
+      desc: "A complete attendance and salary management solution for household and business workers. Track daily attendance, manage workers, calculate salaries, record advances, and manage payments through a simple mobile-first experience.",
+      tech: ["React Native", "Expo", "Node.js", "Express.js", "MongoDB", "Mongoose", "JWT Authentication"],
+      imgs: [
+        "https://res.cloudinary.com/dob8kltpc/image/upload/v1797242602/Screenshot_2026-12-14_153313_r6wrre.png",
+        "https://res.cloudinary.com/dob8kltpc/image/upload/v1797242531/Screenshot_2026-12-14_153139_p00dbm.png",
+      ],
+      isPortrait: true,
+      repo: "https://github.com/jaintulya/hajri",
+      videoId: "MXEiqRezRbc",
+      cat: "Full Stack",
+      cats: ["Full Stack", "Apps"],
+      catDetails: {
+        "Full Stack": {
+          desc: "A complete attendance and salary management solution for household and business workers. Track daily attendance, manage workers, calculate salaries, record advances, and manage payments through a simple mobile-first experience.",
+          tech: ["React Native", "Expo", "Node.js", "Express.js", "MongoDB", "Mongoose", "JWT Authentication"],
+        },
+        Apps: {
+          desc: "A mobile-first attendance and salary tracking application built with React Native and Expo, helping individuals and businesses manage their workers, daily attendance, salary cycles, and payment records from their smartphones.",
+          tech: ["React Native", "Expo"],
+        },
+      },
+    },
+    {
+      id: "homeease",
+      name: "HomeEase",
+      year: "2026",
+      desc: "A home services booking platform designed to connect customers with household professionals through intuitive service discovery, dedicated user and worker dashboards, and a seamless booking experience.",
+      tech: ["React", "Vite", "Tailwind CSS", "Framer Motion", "Formik", "Yup"],
+      imgs: [
+        "https://res.cloudinary.com/dob8kltpc/image/upload/f_auto,q_auto,w_1200/v1793006022/Screenshot_2026-10-26_144324_dhrxnd.png",
+      ],
+      live: "https://homeease-tulya.vercel.app/",
+      videoId: "cjDCsA7oesM",
+      cat: "Frontend",
+      cats: ["Frontend"],
+    },
+    {
+      id: "shaadipitara",
+      name: "ShaadiPitara",
+      year: "2026",
+      desc: "A premium wedding platform developed for a client, combining elegant visual design, immersive interactions, and a seamless digital experience for showcasing wedding services, packages, and celebrations.",
       tech: ["Next.js", "React", "Tailwind CSS"],
-      img: "https://res.cloudinary.com/dob8kltpc/image/upload/ar_16:9,c_fill,g_auto,f_auto,q_auto,w_1200/v1793003667/4_qujast.jpg",
+      imgs: [
+        "https://res.cloudinary.com/dob8kltpc/image/upload/v1797242358/Screenshot_2026-12-14_152904_w1afhd.png",
+        "https://res.cloudinary.com/dob8kltpc/image/upload/v1797242357/Screenshot_2026-12-14_152851_thawfa.png",
+      ],
       live: "https://www.shaadipitara.in/",
-      repo: "https://github.com/jaintulya/devportfolio",
-      cat: "Freelance"
+      cat: "Freelance",
+      cats: ["Freelance"],
     },
     {
-      n: "01", name: "BEVEL Clone", year: "2025",
-      desc: "Luxury men's grooming brand. Cinematic full-screen hero sections, layered parallax depth, and an immersive product story built in pure HTML/CSS.",
-      tech: ["HTML5", "CSS3"],
-      img: "https://res.cloudinary.com/dob8kltpc/image/upload/f_auto,q_auto,w_1000/v1770461010/bevel-cover_hqccgt.png",
-      live: "https://bevel-tulya.netlify.app",
-      repo: "https://github.com/jaintulya/Bevel-clone-",
-      videoId: "oHWpCMTIyZ0",
-      cat: "Clones"
-    },
-    {
-      n: "02", name: "AARKE Clone", year: "2025",
-      desc: "Premium kitchen appliance brand — bold editorial typography, scroll-reveal animations, and exacting fidelity to the original brand language.",
-      tech: ["HTML5", "CSS3"],
-      img: "https://res.cloudinary.com/dob8kltpc/image/upload/f_auto,q_auto,w_1000/v1770461065/aarke-cover_ghgd98.png",
-      live: "https://aarke-tulya.netlify.app",
-      repo: "https://github.com/jaintulya/Aarke-clone-",
-      videoId: "TflxOJ40Tuo",
-      cat: "Clones"
-    },
-    {
-      n: "03", name: "PRIME Clone", year: "2025",
-      desc: "A faithful recreation of Amazon Prime Video's interface. Responsive card grids, dynamic content layout, and smooth navigation — built to pixel precision.",
-      tech: ["HTML5", "CSS3"],
-      img: "https://res.cloudinary.com/dob8kltpc/image/upload/f_auto,q_auto,w_1000/v1770461010/prime-coverpic_uvsmt9.png",
-      live: "https://prime-tulya.netlify.app",
-      repo: "https://github.com/jaintulya/Prime-clone-",
-      videoId: "voQSKVaUi1k",
-      cat: "Clones"
-    },
-    {
-      n: "04", name: "PUMA Clone", year: "2025",
-      desc: "High-performance sports apparel landing page clone. Replicated complex layouts, CSS grid structures, and interactive styling to match the iconic Puma global branding.",
-      tech: ["HTML5", "CSS3"],
-      img: "https://res.cloudinary.com/dob8kltpc/image/upload/v1771660286/puma_gcg0om.png",
-      live: "https://puma-tulya.netlify.app",
-      repo: "https://github.com/jaintulya/puma-clone",
-      videoId: "zuadjEcaA5k",
-      cat: "Clones"
-    },
-    {
-      n: "05", name: "COCA-COLA Clone", year: "2025",
-      desc: "Vibrant and refreshing Coca-Cola landing page. Features fluid responsive design, thematic color palettes, and engaging scroll interactions to emulate a global beverage campaign.",
-      tech: ["HTML5", "CSS3"],
-      img: "https://res.cloudinary.com/dob8kltpc/image/upload/v1771660281/coco_fjmccr.png",
-      live: "https://cococola-tulya.netlify.app",
-      repo: "https://github.com/jaintulya/cola-clone",
-      videoId: "AtzCF1w-nfI",
-      cat: "Clones"
-    },
-    {
-      n: "06", name: "MovieHub", year: "2025",
-      desc: "Feature-rich movie explorer. Allows users to search, browse, and save favorites using the OMDB API. Features smart real-time search, type filters, and locally persistent favorites.",
-      tech: ["React", "API"],
-      img: "https://res.cloudinary.com/dob8kltpc/image/upload/v1775888763/cda5653d-46da-4d07-9613-b4eb0ade0d53.png",
-      live: "https://advmovie.netlify.app",
-      repo: "https://github.com/jaintulya/movie-filter-byreact",
-      videoId: "zcg205b-HYk",
-      cat: "Frontend"
+      id: "tapovan",
+      name: "Tapovan",
+      year: "2026",
+      desc: "A modern and responsive school website developed for a client, designed to establish a strong digital presence and make essential school information easily accessible to students, parents, and visitors.",
+      tech: [],
+      imgs: [
+        "https://res.cloudinary.com/dob8kltpc/image/upload/v1797243203/Screenshot_2026-12-14_154249_udujii.png",
+        "https://res.cloudinary.com/dob8kltpc/image/upload/v1797243210/Screenshot_2026-12-14_154319_japtw1.png",
+      ],
+      live: "https://tapovanvatsalyadham.com/",
+      cat: "Freelance",
+      cats: ["Freelance"],
     },
     {
       name: "MakeYourQuiz", year: "2026",
       desc: "Interactive full-stack quiz creation platform where users can dynamically design custom quizzes, insert questions with multiple options and instant explanations, and test or share knowledge seamlessly.",
       tech: ["React", "Supabase", "Tailwind CSS"],
-      img: "https://res.cloudinary.com/dob8kltpc/image/upload/f_auto,q_auto,w_1200/v1793004734/Screenshot_2026-10-26_142146_oehxjm.png",
+      imgs: ["https://res.cloudinary.com/dob8kltpc/image/upload/f_auto,q_auto,w_1200/v1793004734/Screenshot_2026-10-26_142146_oehxjm.png"],
       live: "https://makeyourquiz.vercel.app/",
       repo: "https://github.com/jaintulya/Quiz-Creator",
-      cat: "Full Stack"
-    },
-    {
-      name: "HomeEase", year: "2026",
-      desc: "Full-stack on-demand domestic help and emergency home service booking platform connecting households with verified service professionals including cleaners, cooks, plumbers, and electricians with instant booking and worker dashboards.",
-      tech: ["MERN Stack", "React", "Node.js", "Express", "MongoDB", "Tailwind CSS"],
-      img: "https://res.cloudinary.com/dob8kltpc/image/upload/f_auto,q_auto,w_1200/v1793006022/Screenshot_2026-10-26_144324_dhrxnd.png",
-      live: "https://homeease-tulya.vercel.app/",
-      repo: "https://github.com/jaintulya/HomeEase",
-      videoId: "cjDCsA7oesM",
       cat: "Full Stack"
     },
     {
       name: "Pincode India", year: "2026",
       desc: "High-speed postal directory and Indian PIN code locator querying 154,000+ postal records. Features sub-70ms MongoDB index lookups, filterable post office grids, city shortcuts, and 1-click PIN copy.",
       tech: ["MERN Stack", "React", "Node.js", "MongoDB", "Express"],
-      img: "https://res.cloudinary.com/dob8kltpc/image/upload/f_auto,q_auto,w_1200/v1793009123/Screenshot_2026-10-26_153450_wuflul.png",
+      imgs: ["https://res.cloudinary.com/dob8kltpc/image/upload/f_auto,q_auto,w_1200/v1793009123/Screenshot_2026-10-26_153450_wuflul.png"],
       live: "https://pincodeindia-tulya.vercel.app/",
       repo: "https://github.com/jaintulya/Pincodeindia",
       cat: "Full Stack"
     },
     {
+      name: "MovieHub", year: "2025",
+      desc: "Feature-rich movie explorer. Allows users to search, browse, and save favorites using the OMDB API. Features smart real-time search, type filters, and locally persistent favorites.",
+      tech: ["React", "API"],
+      imgs: ["https://res.cloudinary.com/dob8kltpc/image/upload/v1775888763/cda5653d-46da-4d07-9613-b4eb0ade0d53.png"],
+      live: "https://advmovie.netlify.app",
+      repo: "https://github.com/jaintulya/movie-filter-byreact",
+      videoId: "zcg205b-HYk",
+      cat: "Frontend"
+    },
+    {
       name: "The Chia Seed Project", year: "2026",
       desc: "Immersive scroll-driven luxury wellness website celebrating natural superfoods. Engineered with smooth Lenis inertia scrolling, fluid GSAP timeline transitions, and engaging interactive visual storytelling as you scroll.",
       tech: ["Next.js", "GSAP", "Lenis", "Tailwind CSS"],
-      img: "https://res.cloudinary.com/dob8kltpc/image/upload/f_auto,q_auto,w_1200/v1793005029/Screenshot_2026-10-26_142645_qog5eg.png",
+      imgs: ["https://res.cloudinary.com/dob8kltpc/image/upload/f_auto,q_auto,w_1200/v1793005029/Screenshot_2026-10-26_142645_qog5eg.png"],
       live: "https://the-chia-seed-project.vercel.app/",
       repo: "https://github.com/jaintulya/the-chia-seed-project",
       cat: "Frontend"
     },
     {
+      name: "BEVEL Clone", year: "2025",
+      desc: "Luxury men's grooming brand. Cinematic full-screen hero sections, layered parallax depth, and an immersive product story built in pure HTML/CSS.",
+      tech: ["HTML5", "CSS3"],
+      imgs: ["https://res.cloudinary.com/dob8kltpc/image/upload/f_auto,q_auto,w_1000/v1770461010/bevel-cover_hqccgt.png"],
+      live: "https://bevel-tulya.netlify.app",
+      repo: "https://github.com/jaintulya/Bevel-clone-",
+      videoId: "oHWpCMTIyZ0",
+      cat: "Clones"
+    },
+    {
+      name: "AARKE Clone", year: "2025",
+      desc: "Premium kitchen appliance brand — bold editorial typography, scroll-reveal animations, and exacting fidelity to the original brand language.",
+      tech: ["HTML5", "CSS3"],
+      imgs: ["https://res.cloudinary.com/dob8kltpc/image/upload/f_auto,q_auto,w_1000/v1770461065/aarke-cover_ghgd98.png"],
+      live: "https://aarke-tulya.netlify.app",
+      repo: "https://github.com/jaintulya/Aarke-clone-",
+      videoId: "TflxOJ40Tuo",
+      cat: "Clones"
+    },
+    {
+      name: "PRIME Clone", year: "2025",
+      desc: "A faithful recreation of Amazon Prime Video's interface. Responsive card grids, dynamic content layout, and smooth navigation — built to pixel precision.",
+      tech: ["HTML5", "CSS3"],
+      imgs: ["https://res.cloudinary.com/dob8kltpc/image/upload/f_auto,q_auto,w_1000/v1770461010/prime-coverpic_uvsmt9.png"],
+      live: "https://prime-tulya.netlify.app",
+      repo: "https://github.com/jaintulya/Prime-clone-",
+      videoId: "voQSKVaUi1k",
+      cat: "Clones"
+    },
+    {
+      name: "PUMA Clone", year: "2025",
+      desc: "High-performance sports apparel landing page clone. Replicated complex layouts, CSS grid structures, and interactive styling to match the iconic Puma global branding.",
+      tech: ["HTML5", "CSS3"],
+      imgs: ["https://res.cloudinary.com/dob8kltpc/image/upload/v1771660286/puma_gcg0om.png"],
+      live: "https://puma-tulya.netlify.app",
+      repo: "https://github.com/jaintulya/puma-clone",
+      videoId: "zuadjEcaA5k",
+      cat: "Clones"
+    },
+    {
+      name: "COCA-COLA Clone", year: "2025",
+      desc: "Vibrant and refreshing Coca-Cola landing page. Features fluid responsive design, thematic color palettes, and engaging scroll interactions to emulate a global beverage campaign.",
+      tech: ["HTML5", "CSS3"],
+      imgs: ["https://res.cloudinary.com/dob8kltpc/image/upload/v1771660281/coco_fjmccr.png"],
+      live: "https://cococola-tulya.netlify.app",
+      repo: "https://github.com/jaintulya/cola-clone",
+      videoId: "AtzCF1w-nfI",
+      cat: "Clones"
+    },
+    {
       name: "Hospital Dashboard", year: "2025",
       desc: "Healthcare management interface prototype designed for seamless patient tracking and hospital administration.",
       tech: ["Figma", "UI/UX", "Dashboard"],
-      img: "https://res.cloudinary.com/dob8kltpc/image/upload/v1776498364/zydushospitalprototype_k0uu1l.jpg",
+      imgs: ["https://res.cloudinary.com/dob8kltpc/image/upload/v1776498364/zydushospitalprototype_k0uu1l.jpg"],
       live: "https://www.figma.com/proto/adYtyU8zPOoO1hOih9ppAs/Untitled?node-id=325%3A3&starting-point-node-id=325%3A3",
       cat: "UI/UX Lab",
       btnLabel: "View Prototype"
@@ -204,7 +274,7 @@ const D = {
       name: "Hotel Booking", year: "2025",
       desc: "Immersive hotel booking mobile interface focusing on intuitive user flow and premium aesthetics.",
       tech: ["Figma", "Mobile Design", "Prototyping"],
-      img: "https://res.cloudinary.com/dob8kltpc/image/upload/v1776498280/hotelbookiungappprototype_xhwqtk.jpg",
+      imgs: ["https://res.cloudinary.com/dob8kltpc/image/upload/v1776498280/hotelbookiungappprototype_xhwqtk.jpg"],
       live: "https://www.figma.com/proto/adYtyU8zPOoO1hOih9ppAs/Untitled?node-id=265%3A2&starting-point-node-id=265%3A2",
       cat: "UI/UX Lab",
       btnLabel: "View Prototype"
@@ -213,7 +283,7 @@ const D = {
       name: "Education Web", year: "2025",
       desc: "Modern education platform interface designed to enhance online learning experiences.",
       tech: ["Figma", "Web Design", "UX Research"],
-      img: "https://res.cloudinary.com/dob8kltpc/image/upload/v1776498280/eduspereprototype_haemu2.jpg",
+      imgs: ["https://res.cloudinary.com/dob8kltpc/image/upload/v1776498280/eduspereprototype_haemu2.jpg"],
       live: "https://www.figma.com/proto/adYtyU8zPOoO1hOih9ppAs/Untitled?node-id=184%3A2&starting-point-node-id=184%3A2",
       cat: "UI/UX Lab",
       btnLabel: "View Prototype"
@@ -222,7 +292,7 @@ const D = {
       name: "BookMyShow Redesign", year: "2025",
       desc: "Clean and efficient redesign of the popular entertainment booking platform.",
       tech: ["Figma", "Interface Design"],
-      img: "https://res.cloudinary.com/dob8kltpc/image/upload/v1776497961/bookmyshow_gvul5e.jpg",
+      imgs: ["https://res.cloudinary.com/dob8kltpc/image/upload/v1776497961/bookmyshow_gvul5e.jpg"],
       live: "https://www.figma.com/design/adYtyU8zPOoO1hOih9ppAs/Untitled?node-id=60-2",
       cat: "UI/UX Lab",
       cropTop: true
@@ -231,7 +301,7 @@ const D = {
       name: "Login Page Concept", year: "2025",
       desc: "Experimental authentication interface focusing on minimal design and smooth transitions.",
       tech: ["Figma", "UI Design", "Micro-interactions"],
-      img: "https://res.cloudinary.com/dob8kltpc/image/upload/w_1000,f_auto,q_auto/v1776507340/loginpage_ehf7z8.jpg",
+      imgs: ["https://res.cloudinary.com/dob8kltpc/image/upload/w_1000,f_auto,q_auto/v1776507340/loginpage_ehf7z8.jpg"],
       live: "https://www.figma.com/design/adYtyU8zPOoO1hOih9ppAs/Untitled?node-id=27-177",
       cat: "UI/UX Lab",
       cropTop: true
@@ -240,7 +310,7 @@ const D = {
       name: "Hotel App Dashboard", year: "2025",
       desc: "Comprehensive dashboard for hotel property management and booking analytics.",
       tech: ["Figma", "Dashboard Design", "SaaS"],
-      img: "https://res.cloudinary.com/dob8kltpc/image/upload/w_1000,f_auto,q_auto/v1776497770/bnbhomepage_ymgypk.png",
+      imgs: ["https://res.cloudinary.com/dob8kltpc/image/upload/w_1000,f_auto,q_auto/v1776497770/bnbhomepage_ymgypk.png"],
       live: "https://www.figma.com/design/adYtyU8zPOoO1hOih9ppAs/Untitled?node-id=21-39",
       cat: "UI/UX Lab",
       cropTop: true
@@ -249,7 +319,7 @@ const D = {
       name: "Sign Up Flow", year: "2025",
       desc: "Optimized user onboarding experience with focus on conversion and accessibility.",
       tech: ["Figma", "UX Flow", "Onboarding"],
-      img: "https://res.cloudinary.com/dob8kltpc/image/upload/w_1000,f_auto,q_auto/v1776497769/loginpge_app_yollv2.png",
+      imgs: ["https://res.cloudinary.com/dob8kltpc/image/upload/w_1000,f_auto,q_auto/v1776497769/loginpge_app_yollv2.png"],
       live: "https://www.figma.com/design/adYtyU8zPOoO1hOih9ppAs/Untitled?node-id=113-2",
       cat: "UI/UX Lab",
       cropTop: true
@@ -784,7 +854,7 @@ function Card({ id, label, children, index, bgOverride }) {
           borderRadius: "var(--card-r) var(--card-r) 0 0",
           border: "1px solid var(--rule)",
           borderBottom: "none",
-          overflow: "hidden",
+          overflow: "clip",
           boxShadow: "0 -8px 40px rgba(0,0,0,0.4)",
         }}>
         <div style={{ position: "relative", zIndex: 1 }}>
@@ -979,17 +1049,15 @@ function SkillStrip() {
 
 /* ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═  VIDEO MODAL ═ ═ ═  */
 function VideoModal({ videoId, onClose }) {
-  useEffect(() => {
-    const fn = e => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", fn);
-    return () => window.removeEventListener("keydown", fn);
-  }, [onClose]);
+  useModalScrollLock(onClose);
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <AnimatePresence>
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
         onClick={onClose}
-        style={{ position: "fixed", inset: 0, zIndex: 9000, background: "rgba(13,12,10,0.94)", backdropFilter: "blur(14px)", display: "flex", alignItems: "center", justifyContent: "center", padding: "1.5rem", cursor: "none" }}>
+        style={{ position: "fixed", inset: 0, zIndex: 99990, background: "rgba(13,12,10,0.94)", backdropFilter: "blur(14px)", display: "flex", alignItems: "center", justifyContent: "center", padding: "1.5rem", cursor: "none" }}>
         <motion.div initial={{ scale: 0.92, y: 30 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.92, y: 30 }}
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
           onClick={e => e.stopPropagation()}
@@ -1012,7 +1080,8 @@ function VideoModal({ videoId, onClose }) {
           </div>
         </motion.div>
       </motion.div>
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }
 
@@ -1022,11 +1091,24 @@ function Work() {
   const [video, setVideo] = useState(null);
   const isMobile = useMobile();
 
-  const cats = ["All", "Freelance", "Clones", "Frontend", "Full Stack", "Games", "UI/UX Lab"];
+  const cats = ["All", "Freelance", "Full Stack", "Frontend", "Apps", "Clones", "UI/UX Lab"];
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [activeCat]);
 
   const filtered = useMemo(() => {
-    if (activeCat === "All") return D.projects;
-    return D.projects.filter(p => p.cat === activeCat);
+    const matches = activeCat === "All"
+      ? D.projects
+      : D.projects.filter(p => (p.cats ? p.cats.includes(activeCat) : p.cat === activeCat));
+
+    return matches.map(p => {
+      const catOverride = activeCat !== "All" && p.catDetails?.[activeCat];
+      return catOverride ? { ...p, ...catOverride } : p;
+    });
   }, [activeCat]);
 
   return (
@@ -1050,12 +1132,12 @@ function Work() {
         </div>
 
         {/* PROJECTS LIST */}
-        <div style={{ display: "flex", flexDirection: "column" }}>
+        <div style={{ display: "flex", flexDirection: "column", position: "relative" }}>
           <AnimatePresence mode="popLayout">
             {filtered.length > 0 ? (
               filtered.map((proj, i) => (
                 <ProjectItem
-                  key={proj.name}
+                  key={`${activeCat}-${proj.id || proj.name}`}
                   project={{ ...proj, n: String(i + 1).padStart(2, "0") }}
                   index={i}
                   isMobile={isMobile}
@@ -1809,51 +1891,38 @@ function ChallengeCard({ hack, index, isMobile }) {
 }
 
 function ChallengeModal({ hack, isMobile, onClose }) {
-  const scrollYRef = React.useRef(0);
   const [imgIndex, setImgIndex] = useState(0);
 
-  useEffect(() => {
-    scrollYRef.current = window.scrollY;
-    const fn = e => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", fn);
-    document.body.style.overflow = "hidden";
+  useModalScrollLock(onClose);
 
+  useEffect(() => {
     if (hack.imgs && hack.imgs.length > 1) {
       const interval = setInterval(() => {
         setImgIndex((prev) => (prev + 1) % hack.imgs.length);
       }, 3000);
-      return () => {
-        clearInterval(interval);
-        window.removeEventListener("keydown", fn);
-        document.body.style.overflow = "";
-      };
+      return () => clearInterval(interval);
     }
+    return undefined;
+  }, [hack.imgs]);
 
-    return () => {
-      window.removeEventListener("keydown", fn);
-      document.body.style.overflow = "";
-    };
-  }, [onClose, hack.imgs]);
+  if (typeof document === "undefined") return null;
 
-  const handleClose = () => {
-    onClose();
-    setTimeout(() => {
-      window.scrollTo(0, scrollYRef.current);
-    }, 50);
-  };
-
-  return (
-    <div style={{
-      position: "fixed",
-      inset: 0,
-      zIndex: 999999,
-      background: "rgba(13,12,10,0.94)",
-      backdropFilter: "blur(14px)",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      padding: "1.5rem"
-    }}>
+  return createPortal(
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 99990,
+        background: "rgba(13,12,10,0.94)",
+        backdropFilter: "blur(14px)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "1.5rem"
+      }}>
       <motion.div 
         initial={{ scale: 0.92, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
@@ -1867,7 +1936,7 @@ function ChallengeModal({ hack, isMobile, onClose }) {
         }}
       >
         <div style={{ display: "flex", justifyContent: "flex-end", padding: "10px 14px", borderBottom: "1px solid var(--rule)" }}>
-          <button data-cur onClick={handleClose}
+          <button data-cur onClick={onClose}
             style={{ 
               fontFamily: "var(--mono)", 
               fontSize: "0.68rem", 
@@ -1902,7 +1971,8 @@ function ChallengeModal({ hack, isMobile, onClose }) {
           />
         </div>
       </motion.div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -2533,6 +2603,7 @@ function Coverflow({ cats, active, onSelect }) {
           height: 64,
           transformStyle: "preserve-3d",
           cursor: "grab",
+          outline: "none",
         }}
       >
         {cats.map((c, i) => {
@@ -2783,7 +2854,7 @@ function PageHead() {
   const descriptions = {
     "/": "Portfolio of Tulya Jain, a Full Stack Developer from Ahmedabad, India. MERN stack projects, hackathons, certifications, and coding activity on GitHub & LeetCode.",
     "/about": "About Tulya Jain — Computer Engineering student and Full Stack Developer specializing in the MERN stack, responsive web apps, and UI/UX design.",
-    "/work": "Selected work by Tulya Jain — freelance projects, clones, frontend builds, full-stack apps, and UI/UX experiments.",
+    "/work": "Selected work by Tulya Jain — full-stack platforms, mobile apps, frontend builds, freelance client work, clones, and UI/UX experiments.",
     "/skills": "Tech stack of Tulya Jain — Next.js, React, Angular, React Native, Expo, Node.js, Express, PostgreSQL, MongoDB, MySQL, Redis, REST APIs, and more.",
     "/hackathons": "Hackathon journey of Tulya Jain — CRAFTATHON, Hack Aarambh, Adivya 2.0, and more innovation challenges.",
     "/activities": "Coding activity of Tulya Jain — GitHub contributions and LeetCode problem solving. A chronicle of building, solving, and persistence.",
@@ -3052,6 +3123,7 @@ export default function App() {
       touchMultiplier: 2,
       infinite: false,
     });
+    registerLenis(lenis);
     let rafId;
     function raf(time) {
       lenis.raf(time);
@@ -3059,6 +3131,7 @@ export default function App() {
     }
     rafId = requestAnimationFrame(raf);
     return () => {
+      registerLenis(null);
       if (rafId) cancelAnimationFrame(rafId);
       lenis.destroy();
     };
