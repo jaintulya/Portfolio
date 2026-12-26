@@ -34,6 +34,8 @@ export default function FlowContours() {
     let lastTime = 0;
     let animationId = 0;
     let scrollY = window.scrollY || 0;
+    let visible = false;
+    let aboutTop = 0;
 
     // Mouse tracking with fluid lerp
     let targetMouseX = -2000;
@@ -69,7 +71,10 @@ export default function FlowContours() {
       canvas.style.height = height + "px";
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      draw(frame);
+      const about = document.getElementById("about");
+      aboutTop = about ? about.getBoundingClientRect().top + window.scrollY : height;
+      syncSectionVisibility();
+      if (visible) draw(frame);
     }
 
     // Rich multi-harmonic organic wave with motion-only cursor warp
@@ -111,12 +116,12 @@ export default function FlowContours() {
       ctx.clearRect(0, 0, width, height);
 
       const isMobile = width < 768;
-      const lineStep = isMobile ? 5 : 4;
+      const lineStep = isMobile ? 6 : 10;
       const lineSpacing = isMobile ? 16 : 18;
       const amp = isMobile ? 26 : 36;
 
       // Scroll interaction: smooth continuous parallax
-      const scrollShift = scrollY * 0.20;
+      const scrollShift = reducedMotion ? 0 : scrollY * 0.20;
       const offsetMod = ((scrollShift % lineSpacing) + lineSpacing) % lineSpacing;
       const lineBaseIndex = Math.floor(scrollShift / lineSpacing);
 
@@ -151,33 +156,20 @@ export default function FlowContours() {
     }
 
     function syncSectionVisibility() {
-      const aboutEl = document.getElementById("about");
-      if (aboutEl) {
-        const rect = aboutEl.getBoundingClientRect();
-        // If About is completely below the viewport, hide canvas completely (Home section)
-        if (rect.top >= window.innerHeight - 5) {
-          if (wrapper.style.opacity !== "0") {
-            wrapper.style.opacity = "0";
-            wrapper.style.clipPath = "inset(100% 0 0 0)";
-          }
+      const top = Math.max(0, Math.round(aboutTop - scrollY));
+      const nextVisible = top < height;
+      if (visible !== nextVisible) {
+        visible = nextVisible;
+        wrapper.style.opacity = visible ? "1" : "0";
+        if (visible) {
+          if (reducedMotion) draw(0);
+          else startAnimation();
         } else {
-          if (wrapper.style.opacity !== "1") {
-            wrapper.style.opacity = "1";
-          }
-          // Clip any portion above About so the lines NEVER enter the Home section
-          const clipTop = Math.max(0, Math.round(rect.top));
-          wrapper.style.clipPath = `inset(${clipTop}px 0 0 0)`;
-        }
-      } else {
-        const heroThreshold = window.innerHeight * 0.85;
-        if (scrollY < heroThreshold) {
-          wrapper.style.opacity = "0";
-          wrapper.style.clipPath = "inset(100% 0 0 0)";
-        } else {
-          wrapper.style.opacity = "1";
-          wrapper.style.clipPath = "none";
+          stopAnimation();
         }
       }
+      const clip = visible ? "inset(" + top + "px 0 0 0)" : "inset(100% 0 0 0)";
+      if (wrapper.style.clipPath !== clip) wrapper.style.clipPath = clip;
     }
 
     function animate(now) {
@@ -185,24 +177,21 @@ export default function FlowContours() {
         animationId = 0;
         return;
       }
-      const delta = lastTime ? Math.min(now - lastTime, 40) : 16;
+      const delta = lastTime ? Math.max(0, Math.min(now - lastTime, 40)) : 16;
       frame += delta;
 
       // Smooth cursor lerp
-      mouseX += (targetMouseX - mouseX) * 0.08;
-      mouseY += (targetMouseY - mouseY) * 0.08;
+      const step = delta / (1000 / 60);
+      const decay = 0.92 ** step;
+      mouseX += (targetMouseX - mouseX) * (1 - decay);
+      mouseY += (targetMouseY - mouseY) * (1 - decay);
 
       // Interaction intensity physics: smooth approach and steady decay
       // When cursor stops moving and user stops scrolling, interaction target & strength decay to 0
-      interactionStrength += (interactionTarget - interactionStrength) * 0.12;
-      interactionTarget *= 0.92;
+      interactionStrength += (interactionTarget - interactionStrength) * (1 - 0.88 ** step);
+      interactionTarget *= decay;
       if (interactionTarget < 0.004) interactionTarget = 0;
       if (interactionStrength < 0.004) interactionStrength = 0;
-
-      // Periodically sync section boundary to ensure Home never has lines
-      if (Math.round(frame / delta) % 8 === 0) {
-        syncSectionVisibility();
-      }
 
       draw(frame);
       lastTime = now;
@@ -210,7 +199,7 @@ export default function FlowContours() {
     }
 
     function startAnimation() {
-      if (!animationId && !reducedMotion && !document.hidden) {
+      if (visible && !animationId && !reducedMotion && !document.hidden) {
         lastTime = performance.now();
         animationId = requestAnimationFrame(animate);
       }
@@ -259,10 +248,6 @@ export default function FlowContours() {
       interactionTarget = Math.min(1.0, interactionTarget + 0.35);
 
       syncSectionVisibility();
-
-      if (!animationId && !reducedMotion) {
-        draw(frame);
-      }
     };
 
     function handleVisibility() {
@@ -294,8 +279,6 @@ export default function FlowContours() {
     }
 
     resize();
-    updateScroll();
-    startAnimation();
 
     return () => {
       stopAnimation();

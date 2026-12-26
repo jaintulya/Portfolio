@@ -1,7 +1,10 @@
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { motion, useScroll, useTransform, useSpring, AnimatePresence } from "framer-motion";
+import { motion, useInView, useReducedMotion, useScroll, useTransform, useSpring, AnimatePresence } from "framer-motion";
 import { useModalScrollLock } from "./modalScrollLock";
+import { useSlideshow } from "./useSlideshow";
+
+const AnimatedImage = motion.img;
 
 /**
  * PROJECT ITEM COMPONENT
@@ -10,34 +13,15 @@ import { useModalScrollLock } from "./modalScrollLock";
 export function ProjectItem({ project, index, isMobile, onPlayVideo }) {
   const containerRef = useRef(null);
   const [imgHover, setImgHover] = useState(false);
-  const [imgIndex, setImgIndex] = useState(0);
+  const inView = useInView(containerRef);
+  const reducedMotion = useReducedMotion();
 
   const images = useMemo(
     () => (project.imgs?.length ? project.imgs : project.img ? [project.img] : []),
     [project.imgs, project.img]
   );
 
-  useEffect(() => {
-    if (images.length <= 1 || imgHover) return undefined;
-    const interval = setInterval(() => {
-      setImgIndex((prev) => (prev + 1) % images.length);
-    }, 2000);
-    return () => clearInterval(interval);
-  }, [images.length, imgHover]);
-
-  useEffect(() => {
-    if (images.length <= 1) return undefined;
-    const preloaded = images.map((src) => {
-      const img = new Image();
-      img.src = src;
-      return img;
-    });
-    return () => {
-      preloaded.length = 0;
-    };
-  }, [images]);
-
-  const safeIndex = images.length ? imgIndex % images.length : 0;
+  const [safeIndex, setImgIndex] = useSlideshow(images, inView && !imgHover && !reducedMotion, 2000);
   const currentSrc = images[safeIndex];
   const primaryLink = project.live || project.repo || null;
   
@@ -78,8 +62,8 @@ export function ProjectItem({ project, index, isMobile, onPlayVideo }) {
     <motion.section
       ref={containerRef}
       style={{
-        opacity,
-        scale,
+        opacity: reducedMotion ? 1 : opacity,
+        scale: reducedMotion ? 1 : scale,
         minHeight: isMobile ? "auto" : "90vh",
         display: "flex",
         flexDirection: isMobile ? "column" : (isRight ? "row-reverse" : "row"),
@@ -106,7 +90,7 @@ export function ProjectItem({ project, index, isMobile, onPlayVideo }) {
         style={{ 
           flex: 1, 
           width: "100%", 
-          x: isMobile ? 0 : x,
+          x: isMobile || reducedMotion ? 0 : x,
           position: "relative"
         }}
       >
@@ -134,7 +118,7 @@ export function ProjectItem({ project, index, isMobile, onPlayVideo }) {
             style={{
               position: "absolute",
               inset: 0,
-              y: project.cat === "UI/UX Lab" ? 0 : yParallax,
+              y: reducedMotion || project.cat === "UI/UX Lab" ? 0 : yParallax,
             }}
           >
             <AnimatePresence initial={false} mode="sync">
@@ -158,7 +142,7 @@ export function ProjectItem({ project, index, isMobile, onPlayVideo }) {
                     <img
                       src={currentSrc}
                       alt={`${project.name} screenshot ${safeIndex + 1}`}
-                      loading={images.length > 1 ? "eager" : "lazy"}
+                      loading="lazy"
                       decoding="async"
                       style={{
                         maxWidth: "100%",
@@ -176,11 +160,11 @@ export function ProjectItem({ project, index, isMobile, onPlayVideo }) {
                     />
                   </motion.div>
                 ) : (
-                  <motion.img 
+                  <AnimatedImage
                     key={currentSrc}
                     src={currentSrc} 
                     alt={`${project.name} screenshot ${safeIndex + 1}`}
-                    loading={images.length > 1 ? "eager" : "lazy"}
+                    loading="lazy"
                     decoding="async"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
@@ -292,7 +276,7 @@ export function ProjectItem({ project, index, isMobile, onPlayVideo }) {
         style={{ 
           flex: 1, 
           width: "100%", 
-          x: isMobile ? 0 : reverseX,
+          x: isMobile || reducedMotion ? 0 : reverseX,
           textAlign: isMobile ? "left" : (isRight ? "right" : "left"),
           display: "flex",
           flexDirection: "column",
@@ -440,26 +424,15 @@ export function CertificatesGrid({ certs, isMobile }) {
       marginTop: "4rem"
     }}>
       {certs.map((cert, i) => (
-        <CertCard key={i} cert={cert} index={i} isMobile={isMobile} />
+        <CertCard key={i} cert={cert} isMobile={isMobile} />
       ))}
     </div>
   );
 }
 
 function CertModal({ cert, onClose, isMobile }) {
-  const [imgIndex, setImgIndex] = useState(0);
-
+  const [imgIndex] = useSlideshow(cert.imgs);
   useModalScrollLock(onClose);
-
-  useEffect(() => {
-    if (cert.imgs && cert.imgs.length > 1) {
-      const interval = setInterval(() => {
-        setImgIndex((prev) => (prev + 1) % cert.imgs.length);
-      }, 3000);
-      return () => clearInterval(interval);
-    }
-    return undefined;
-  }, [cert.imgs]);
 
   const handleBackdropClick = (e) => {
     if (e.target === e.currentTarget) {
@@ -515,7 +488,7 @@ function CertModal({ cert, onClose, isMobile }) {
           </button>
         </div>
         <div style={{ padding: isMobile ? "1rem" : "2rem", display: "flex", justifyContent: "center", background: "var(--bg2)" }}>
-          <motion.img
+          <AnimatedImage
             key={imgIndex}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -536,19 +509,13 @@ function CertModal({ cert, onClose, isMobile }) {
   );
 }
 
-function CertCard({ cert, index, isMobile }) {
+function CertCard({ cert, isMobile }) {
   const [hover, setHover] = useState(false);
   const [showModal, setShowModal] = useState(false);
-  const [imgIndex, setImgIndex] = useState(0);
-
-  useEffect(() => {
-    if (cert.imgs && cert.imgs.length > 1) {
-      const interval = setInterval(() => {
-        setImgIndex((prev) => (prev + 1) % cert.imgs.length);
-      }, 3000);
-      return () => clearInterval(interval);
-    }
-  }, [cert.imgs]);
+  const cardRef = useRef(null);
+  const inView = useInView(cardRef);
+  const reducedMotion = useReducedMotion();
+  const [imgIndex] = useSlideshow(cert.imgs, inView && !showModal && !reducedMotion);
 
   const handleClick = () => {
     setShowModal(true);
@@ -557,6 +524,7 @@ function CertCard({ cert, index, isMobile }) {
   return (
     <>
       <div
+        ref={cardRef}
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
         onClick={handleClick}
@@ -572,7 +540,7 @@ function CertCard({ cert, index, isMobile }) {
         }}
       >
         {/* BASE IMAGE */}
-        <motion.img 
+        <AnimatedImage
           key={imgIndex}
           initial={{ opacity: 0 }}
           animate={{ opacity: hover ? 0.25 : 1 }}
@@ -583,7 +551,7 @@ function CertCard({ cert, index, isMobile }) {
             width: "100%", 
             height: "100%", 
             objectFit: "cover", 
-            transition: "all 0.6s cubic-bezier(0.16, 1, 0.3, 1)",
+            transition: "filter 0.6s, transform 0.6s",
             filter: `sepia(10%) contrast(1.05) brightness(0.88) ${hover ? "blur(8px)" : "blur(0)"}`, // Added blur
             transform: hover ? "scale(1.1)" : "scale(1)",
             willChange: "transform, opacity"

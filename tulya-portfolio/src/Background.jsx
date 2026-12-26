@@ -8,7 +8,8 @@ export default function Background() {
     if (!cv) return;
     const cx = cv.getContext("2d");
     const PR = Math.min(window.devicePixelRatio || 1, 2);
-    let W, H, animId;
+    let W, H, animId, lastTime;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let mx, my, tmx, tmy, t = 0;
 
     const N_RINGS = 9;
@@ -38,6 +39,7 @@ export default function Background() {
 
     function resize() {
       const rect = cv.getBoundingClientRect();
+      if (W === rect.width && H === rect.height) return;
       W = rect.width;
       H = rect.height;
       cv.width = W * PR;
@@ -46,21 +48,27 @@ export default function Background() {
       mx = W / 2; my = H / 2;
       tmx = W / 2; tmy = H / 2;
       buildArcs();
+      if (motion.matches) frame(performance.now());
     }
 
+    let isVisible = true;
     resize();
     window.addEventListener("resize", resize, { passive: true });
 
-    let isVisible = true;
+    function restart() {
+      cancelAnimationFrame(animId);
+      lastTime = null;
+      if (isVisible) animId = requestAnimationFrame(frame);
+    }
+    motion.addEventListener("change", restart);
     const observer = new IntersectionObserver(([entry]) => {
       isVisible = entry.isIntersecting;
-      if (isVisible && !animId) {
-        animId = requestAnimationFrame(frame);
-      }
+      restart();
     }, { threshold: 0 });
     observer.observe(cv);
 
     const onMouseMove = (e) => {
+      if (!isVisible || motion.matches) return;
       const rect = cv.getBoundingClientRect();
       tmx = e.clientX - rect.left;
       tmy = e.clientY - rect.top;
@@ -75,15 +83,14 @@ export default function Background() {
     window.addEventListener("mousemove", onMouseMove, { passive: true });
     cv.addEventListener("touchmove", onTouchMove, { passive: true });
 
-    function frame() {
-      if (!isVisible) {
-        animId = null;
-        return;
-      }
-      animId = requestAnimationFrame(frame);
-      t += 1;
-      mx += (tmx - mx) * 0.04;
-      my += (tmy - my) * 0.04;
+    function frame(now) {
+      if (!motion.matches) animId = requestAnimationFrame(frame);
+      const step = lastTime ? Math.min(now - lastTime, 40) / (1000 / 60) : 1;
+      lastTime = now;
+      t += step;
+      const follow = 1 - 0.96 ** step;
+      mx += (tmx - mx) * follow;
+      my += (tmy - my) * follow;
 
       cx.clearRect(0, 0, W, H);
 
@@ -93,7 +100,7 @@ export default function Background() {
       const mNorm = Math.min(mdist / Math.max(W, H) * 2, 1);
 
       arcs.forEach((a) => {
-        a.angle += a.speed * (1 + mNorm * 0.4);
+        a.angle += a.speed * (1 + mNorm * 0.4) * step;
         const breath = 1 + Math.sin(t * 0.008 + a.phase) * 0.06;
         const r2 = a.r * breath;
         const ax = cx0 + mdx * 0.08;
@@ -118,32 +125,32 @@ export default function Background() {
         const prox = Math.max(0, 1 - Math.abs(mdist - R) / (R * 0.6));
         const segs = ring.segments;
 
+        cx.beginPath();
         for (let s = 0; s < segs; s++) {
           const a1 = ((s / segs) + t * ring.speed) * Math.PI * 2 + ring.phase;
           const a2 = a1 + (1 / segs) * Math.PI * 2 * 0.72;
           const warp = Math.sin(a1 * 3 + t * 0.02 + ring.phase) * 14 * mNorm;
           const r2 = R + warp;
-          cx.beginPath();
+          cx.moveTo(ocx + Math.cos(a1) * r2, ocy + Math.sin(a1) * r2);
           cx.arc(ocx, ocy, r2, a1, a2);
-          const alpha = ring.isGold
-            ? (0.08 + prox * 0.55 + mNorm * 0.15)
-            : (0.04 + prox * 0.22 + mNorm * 0.08);
-          cx.strokeStyle = ring.isGold
-            ? `rgba(201,168,76,${alpha})`
-            : `rgba(240,236,227,${alpha})`;
-          cx.lineWidth = ring.isGold
-            ? (0.9 + prox * 1.1)
-            : (0.45 + prox * 0.5);
-          cx.stroke();
         }
+        const alpha = ring.isGold
+          ? (0.08 + prox * 0.55 + mNorm * 0.15)
+          : (0.04 + prox * 0.22 + mNorm * 0.08);
+        cx.strokeStyle = ring.isGold
+          ? `rgba(201,168,76,${alpha})`
+          : `rgba(240,236,227,${alpha})`;
+        cx.lineWidth = ring.isGold
+          ? (0.9 + prox * 1.1)
+          : (0.45 + prox * 0.5);
+        cx.stroke();
       });
     }
-
-    frame();
 
     return () => {
       cancelAnimationFrame(animId);
       observer.disconnect();
+      motion.removeEventListener("change", restart);
       window.removeEventListener("resize", resize);
       window.removeEventListener("mousemove", onMouseMove);
       cv.removeEventListener("touchmove", onTouchMove);

@@ -2,9 +2,10 @@ import Background from "./Background";
 import FlowContours from "./FlowContours";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useLocation, useNavigate, NavLink, Link } from "react-router-dom";
-import { motion, AnimatePresence, useInView } from "framer-motion";
+import { motion, AnimatePresence, useInView, MotionConfig, useReducedMotion } from "framer-motion";
 import { Helmet } from "react-helmet";
 import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
 import { GitHubCalendar } from 'react-github-calendar';
 import { Tooltip } from 'react-tooltip';
 import 'react-tooltip/dist/react-tooltip.css';
@@ -12,6 +13,9 @@ import { createPortal } from "react-dom";
 import { ProjectItem, CertificatesGrid } from "./ProjectLayouts";
 import { registerLenis, useModalScrollLock } from "./modalScrollLock";
 import React from "react";
+import { useSlideshow } from "./useSlideshow";
+
+const AnimatedImage = motion.img;
 
 /* ═══════════════════════════════════ DATA ═══ */
 const D = {
@@ -448,11 +452,12 @@ const D = {
 /* ═══════════════════════════════════ GLOBAL CSS ═══ */
 const G = `
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
-html{scroll-behavior:smooth;background:#0d0c0a;}
+html{background:#0d0c0a;}
+section[data-label]:not(#home){scroll-margin-top:58px;}
 body{background:#0d0c0a;color:#f0ece3;overflow-x:hidden;}
 :root{
   --bg:#0d0c0a; --bg2:#161410; --bg3:#1e1b16;
-  --ink:#f0ece3; --ink2:#a09880; --ink3:#5a5548;
+  --ink:#f0ece3; --ink2:#a09880; --ink3:#8c826c;
   --gold:#c9a84c; --gold2:#8a6e2e;
   --rule:rgba(240,236,227,0.08);
   --serif:'Cormorant Garamond',Georgia,serif;
@@ -461,11 +466,11 @@ body{background:#0d0c0a;color:#f0ece3;overflow-x:hidden;}
   --card-r:16px;
   --gold-glow: rgba(201, 168, 76, 0.4);
 }
-*{cursor:none!important;}
+@media (min-width:768px) and (pointer:fine) and (prefers-reduced-motion:no-preference){*{cursor:none!important;}}
 a, button {
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  outline: none;
 }
+a:focus-visible, button:focus-visible {outline: 2px solid var(--gold);outline-offset: 4px;}
 a:hover, button:hover {
   opacity: 0.9;
   transform: translateY(-2px) scale(1.02);
@@ -496,8 +501,14 @@ h1, h2, h3, h4, h5, h6 { font-weight: 300; }
 .status-pill{background:rgba(34,197,94,0.06);border:1px solid rgba(34,197,94,0.3);border-radius:6px;}
 .hl{color:var(--gold);font-weight:500;font-style:normal;}
 .marquee-strip{overflow:hidden;white-space:nowrap;padding:1.4rem 0;background:var(--bg);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);display:flex;align-items:center;}
-.marquee-inner{display:flex;gap:4rem;animation:scroll 40s linear infinite;}
+.marquee-inner{display:flex;gap:4rem;padding-right:4rem;width:max-content;flex-shrink:0;animation:scroll 28s linear infinite;}
 .about-watermark{position:absolute;right:-5%;top:20%;font-family:var(--serif);font-size:25vw;font-weight:300;color:rgba(240,236,227,0.048);pointer-events:none;z-index:0;user-select:none;line-height:1;}
+@media (prefers-reduced-motion:reduce){
+  .marquee-inner,.skill-track{animation:none!important;}
+  .marquee-strip,.skill-row{overflow-x:auto!important;}
+  a,button{transition:none!important;cursor:auto!important;}
+  a:hover,button:hover{transform:none;}
+}
 @keyframes scroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
 `;
 
@@ -513,10 +524,12 @@ function Cursor() {
     let animId = null;
     let targetX = -100, targetY = -100;
     let currX = -100, currY = -100;
+    let lastTime = 0;
 
     const onMove = e => {
       targetX = e.clientX;
       targetY = e.clientY;
+      if (!animId) animId = requestAnimationFrame(loop);
       // Instant zero-latency snap for precision center dot
       if (dotRef.current) {
         dotRef.current.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) translate(-50%, -50%)`;
@@ -524,15 +537,22 @@ function Cursor() {
     };
 
     // Smooth physics lerp loop for the outer reticle ring
-    const loop = () => {
-      currX += (targetX - currX) * 0.24;
-      currY += (targetY - currY) * 0.24;
+    const loop = (time) => {
+      const step = lastTime ? Math.min(time - lastTime, 40) / (1000 / 60) : 1;
+      lastTime = time;
+      const follow = 1 - 0.76 ** step;
+      currX += (targetX - currX) * follow;
+      currY += (targetY - currY) * follow;
       if (ringRef.current) {
         ringRef.current.style.transform = `translate3d(${currX}px, ${currY}px, 0) translate(-50%, -50%)`;
       }
-      animId = requestAnimationFrame(loop);
+      if (Math.hypot(targetX - currX, targetY - currY) > 0.1) {
+        animId = requestAnimationFrame(loop);
+      } else {
+        animId = null;
+        lastTime = 0;
+      }
     };
-    animId = requestAnimationFrame(loop);
 
     const onOver = e => {
       const isHov = !!e.target.closest("a,button,input,textarea,[data-cur]");
@@ -614,7 +634,7 @@ function Cursor() {
 
 const NAVS = ["Home", "About", "Work", "Skills", "Hackathons", "Activities", "Credentials", "Contact"];
 const useMobile = () => {
-  const [m, setM] = useState(false);
+  const [m, setM] = useState(() => window.innerWidth < 768);
   useEffect(() => {
     const fn = () => setM(window.innerWidth < 768);
     fn(); window.addEventListener("resize", fn);
@@ -641,9 +661,9 @@ function Nav() {
     textTransform: "uppercase",
     background: isActive ? "rgba(240,236,227,0.06)" : "transparent",
     color: isActive ? "var(--ink)" : "var(--ink3)",
-    padding: "6px 14px",
+    padding: "6px clamp(6px, 6.25vw - 42px, 14px)",
     borderRadius: 6,
-    transition: "all 0.25s",
+    transition: "color 0.25s, background-color 0.25s, transform 0.25s",
     textDecoration: "none",
     display: "inline-block",
   });
@@ -658,7 +678,7 @@ function Nav() {
           background: scrolled || menuOpen ? "rgba(13,12,10,0.92)" : "transparent",
           backdropFilter: scrolled || menuOpen ? "blur(18px)" : "none",
           borderBottom: `1px solid ${scrolled || menuOpen ? "var(--rule)" : "transparent"}`,
-          transition: "all 0.4s",
+          transition: "background-color 0.35s, border-color 0.35s",
         }}>
         <Link to="/" data-cur
           style={{ fontFamily: "var(--mono)", fontSize: "0.75rem", letterSpacing: "0.22em", color: "var(--gold)", background: "none", border: "none", textDecoration: "none" }}>
@@ -686,7 +706,7 @@ function Nav() {
             </a>
           </>
         ) : (
-          <button data-cur onClick={() => setMenuOpen(!menuOpen)}
+          <button data-cur aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}
             style={{ background: "none", border: "none", padding: 8, display: "flex", flexDirection: "column", gap: 5 }}>
             <motion.div animate={{ rotate: menuOpen ? 45 : 0, y: menuOpen ? 6 : 0 }} style={{ width: 22, height: 1, background: "var(--ink)" }} />
             <motion.div animate={{ opacity: menuOpen ? 0 : 1 }} style={{ width: 22, height: 1, background: "var(--ink)" }} />
@@ -700,7 +720,7 @@ function Nav() {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             style={{ position: "fixed", inset: 0, zIndex: 999, background: "var(--bg)", display: "flex", flexDirection: "column", justifyContent: "center", padding: "4rem 2rem", overflowY: "auto" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-              {NAVS.map((n, i) => {
+              {NAVS.map(n => {
                 const path = n === "Home" ? "/" : `/${n.toLowerCase()}`;
                 return (
                   <NavLink key={n} to={path} end={n === "Home"} onClick={() => setMenuOpen(false)}
@@ -840,7 +860,7 @@ function ProjectImage({ src, alt, live }) {
 }
 
 /* ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═  STACKING CARD WRAPPER ═ ═ ═  */
-function Card({ id, label, children, index, bgOverride }) {
+function Card({ id, label, children, index }) {
   const ref = useRef(null);
 
   return (
@@ -882,7 +902,10 @@ const ghTheme = {
 /* ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═  DATA ═ ═ ═  */
 function Hero() {
   const [vis, setVis] = useState(false);
-  useEffect(() => { setTimeout(() => setVis(true), 120); }, []);
+  useEffect(() => {
+    const timer = setTimeout(() => setVis(true), 120);
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <section id="home" data-label="Home"
@@ -902,7 +925,7 @@ function Hero() {
             style={{ fontFamily: "var(--mono)", fontSize: "clamp(0.65rem,1.2vw,0.85rem)", color: "var(--gold)", letterSpacing: "0.25em", textTransform: "uppercase", marginBottom: "1rem" }}>
             Hii, I am
           </motion.p>
-          <motion.h1 initial={{ y: 140 }} animate={vis ? { y: 0 } : { y: 140 }}
+          <motion.h1 initial={{ y: "135%" }} animate={{ y: vis ? "0%" : "135%" }}
             transition={{ duration: 0.5, delay: 0, ease: [0.16, 1, 0.3, 1] }}
             style={{ fontFamily: "var(--serif)", fontSize: "clamp(4.5rem,15vw,14rem)", fontWeight: 300, lineHeight: 0.82, letterSpacing: "-0.04em", color: "var(--ink)", textTransform: "uppercase" }}>
             TULYA
@@ -914,9 +937,9 @@ function Hero() {
           transition={{ duration: 0.9, delay: 0.55, ease: [0.76, 0, 0.24, 1] }}
           style={{ height: 1, background: "var(--rule)", margin: "0.6rem auto", maxWidth: 700, transformOrigin: "left" }} />
 
-        {/* JAIN italic */}
-        <div style={{ overflow: "hidden" }}>
-          <motion.h1 initial={{ y: 140 }} animate={vis ? { y: 0 } : { y: 140 }}
+        {/* Leave room for the italic J below the baseline during the reveal. */}
+        <div style={{ overflow: "hidden", paddingBottom: "clamp(1rem, 3vw, 2.8rem)", marginBottom: "clamp(-2.8rem, -3vw, -1rem)" }}>
+          <motion.h1 initial={{ y: "135%" }} animate={{ y: vis ? "0%" : "135%" }}
             transition={{ duration: 0.5, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
             style={{ fontFamily: "var(--serif)", fontSize: "clamp(4.5rem,15vw,14rem)", fontWeight: 300, lineHeight: 0.82, letterSpacing: "-0.04em", color: "var(--gold)", fontStyle: "italic", textTransform: "uppercase" }}>
             JAIN
@@ -952,7 +975,7 @@ function About() {
       <div style={{ padding: "clamp(2rem,5vw,4rem) clamp(1.5rem,6vw,5rem)", minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <div className="about-watermark">ABOUT</div>
         <SLabel n="01" text="About" />
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(340px, 1fr))", gap: "3rem 5rem", alignItems: "start", maxWidth: 1300, margin: "0 auto", width: "100%", position: "relative", zIndex: 1 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(340px, 100%), 1fr))", gap: "3rem 5rem", alignItems: "start", maxWidth: 1300, margin: "0 auto", width: "100%", position: "relative", zIndex: 1 }}>
           {/* Photo */}
           <div style={{ position: "relative", justifySelf: "center" }}>
             <div style={{ position: "relative", maxWidth: 420 }}>
@@ -961,7 +984,7 @@ function About() {
                 const [t, l, at, r] = pos === "0,0" ? ["0", "0", undefined, undefined] : pos === "0,buto" ? ["auto", "0", "0", undefined] : pos === "auto,0" ? ["0", undefined, undefined, "0"] : ["auto", undefined, "0", "0"];
                 return <div key={k} style={{ position: "absolute", width: 20, height: 20, top: t, left: l, bottom: at, right: r, borderTop: (i === 0 || i === 2) ? "1px solid var(--gold2)" : "none", borderBottom: (i === 1 || i === 3) ? "1px solid var(--gold2)" : "none", borderLeft: (i === 0 || i === 1) ? "1px solid var(--gold2)" : "none", borderRight: (i === 2 || i === 3) ? "1px solid var(--gold2)" : "none", zIndex: 2 }} />;
               })}
-              <img src={D.avatar} alt="Tulya Jain" fetchPriority="high" style={{ width: "100%", display: "block", filter: "sepia(10%) contrast(1.05) brightness(0.88)", border: "1px solid var(--rule)" }} />
+              <img src={D.avatar} alt="Tulya Jain" width={800} height={1071} fetchPriority="high" style={{ width: "100%", height: "auto", display: "block", filter: "sepia(10%) contrast(1.05) brightness(0.88)", border: "1px solid var(--rule)" }} />
             </div>
             {/* Action Cluster (Chip + Buttons) */}
             <div style={{ marginTop: "1.5rem", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
@@ -1035,7 +1058,7 @@ function About() {
 /* ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═  SKILL STRIP ═ ═ ═  */
 function SkillStrip() {
   const allSkills = D.skills.flatMap(c => c.items.map(s => s.name));
-  const double = [...allSkills, ...allSkills, ...allSkills];
+  const double = [...allSkills, ...allSkills];
   return (
     <div className="marquee-strip">
       <div className="marquee-inner">
@@ -1112,7 +1135,7 @@ function Work() {
   }, [activeCat]);
 
   return (
-    <Card id="work" label="Work" index={1} bgOverride="var(--bg)">
+    <Card id="work" label="Work" index={1}>
       <div style={{ padding: "clamp(2rem,5vw,4rem) 0", minHeight: "100vh" }}>
         <div style={{ padding: "0 clamp(1.5rem,6vw,5rem)" }}>
           <SLabel n="02" text="Selected Work" />
@@ -1528,6 +1551,7 @@ function SkillMarquee({ items, direction = "left", speed = 35 }) {
 
   return (
     <div
+      className="skill-row"
       onMouseEnter={() => { setPaused(true); setIsRowHovered(true); }}
       onMouseLeave={() => { setPaused(false); setIsRowHovered(false); }}
       style={{
@@ -1548,9 +1572,10 @@ function SkillMarquee({ items, direction = "left", speed = 35 }) {
         zIndex: 2, pointerEvents: "none"
       }} />
 
-      <div style={{
+      <div className="skill-track" style={{
         display: "flex",
         gap: "1.2rem",
+        paddingRight: "1.2rem",
         width: "max-content",
         animation: `marquee-${direction} ${speed}s linear infinite`,
         animationPlayState: paused ? "paused" : "running",
@@ -1578,7 +1603,7 @@ function Skills() {
   const directions = ["left", "right", "left"];
 
   return (
-    <Card id="skills" label="Skills" index={2} bgOverride="var(--bg2)">
+    <Card id="skills" label="Skills" index={2}>
       <div style={{
         padding: "clamp(4rem,10vw,8rem) 0",
         display: "flex",
@@ -1639,7 +1664,7 @@ function Skills() {
 function Hackathons() {
   const isMobile = useMobile();
   return (
-    <Card id="hackathons" label="Hackathons" index={3} bgOverride="var(--bg)">
+    <Card id="hackathons" label="Hackathons" index={3}>
       <div style={{ padding: "clamp(2rem,5vw,4rem) clamp(1.5rem,6vw,5rem)", minHeight: "100vh" }}>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: "4rem" }}>
           <SLabel n="04" text="Hackathon Challenge Board" />
@@ -1684,16 +1709,10 @@ function ChallengeCard({ hack, index, isMobile }) {
   const [hover, setHover] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [imgHover, setImgHover] = useState(false);
-  const [imgIndex, setImgIndex] = useState(0);
-
-  useEffect(() => {
-    if (hack.imgs && hack.imgs.length > 1) {
-      const interval = setInterval(() => {
-        setImgIndex((prev) => (prev + 1) % hack.imgs.length);
-      }, 3000);
-      return () => clearInterval(interval);
-    }
-  }, [hack.imgs]);
+  const cardRef = useRef(null);
+  const inView = useInView(cardRef);
+  const reducedMotion = useReducedMotion();
+  const [imgIndex] = useSlideshow(hack.imgs, inView && !showModal && !reducedMotion);
 
   const offset = [
     { rotate: "-2deg", x: -120 },
@@ -1705,6 +1724,7 @@ function ChallengeCard({ hack, index, isMobile }) {
   return (
     <>
       <motion.div
+        ref={cardRef}
         initial={{ opacity: 0, y: 60 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: false, amount: 0.2 }}
@@ -1740,7 +1760,7 @@ function ChallengeCard({ hack, index, isMobile }) {
             background: "var(--bg2)",
           }}
         >
-          <motion.img
+          <AnimatedImage
             key={imgIndex}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -1752,7 +1772,7 @@ function ChallengeCard({ hack, index, isMobile }) {
               height: "100%",
               objectFit: "cover",
               filter: imgHover ? "blur(8px) brightness(0.5)" : "blur(0px) brightness(0.9)",
-              transition: "all 0.5s cubic-bezier(0.16,1,0.3,1)",
+              transition: "filter 0.5s, transform 0.5s",
               transform: imgHover ? "scale(1.05)" : "scale(1)",
             }}
           />
@@ -1891,19 +1911,8 @@ function ChallengeCard({ hack, index, isMobile }) {
 }
 
 function ChallengeModal({ hack, isMobile, onClose }) {
-  const [imgIndex, setImgIndex] = useState(0);
-
+  const [imgIndex] = useSlideshow(hack.imgs);
   useModalScrollLock(onClose);
-
-  useEffect(() => {
-    if (hack.imgs && hack.imgs.length > 1) {
-      const interval = setInterval(() => {
-        setImgIndex((prev) => (prev + 1) % hack.imgs.length);
-      }, 3000);
-      return () => clearInterval(interval);
-    }
-    return undefined;
-  }, [hack.imgs]);
 
   if (typeof document === "undefined") return null;
 
@@ -1955,7 +1964,7 @@ function ChallengeModal({ hack, isMobile, onClose }) {
           </button>
         </div>
         <div style={{ padding: isMobile ? "1rem" : "2rem", display: "flex", justifyContent: "center", background: "var(--bg2)" }}>
-          <motion.img
+          <AnimatedImage
             key={imgIndex}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -2127,23 +2136,6 @@ function CountUp({ value, duration = 1.1, size }) {
       {typeof value === "number" ? display : value}
     </span>
   );
-}
-
-function useGhContributions() {
-  const [total, setTotal] = useState(null);
-  useEffect(() => {
-    let on = true;
-    fetch("https://github-contributions-api.jogruber.de/v4/jaintulya")
-      .then(r => (r.ok ? r.json() : null))
-      .then(d => {
-        if (!on || !d || !Array.isArray(d.contributions)) return;
-        const sum = d.contributions.reduce((s, c) => s + (c.count || 0), 0);
-        if (on) setTotal(sum);
-      })
-      .catch(() => {});
-    return () => { on = false; };
-  }, []);
-  return total;
 }
 
 function MiniStat({ value, label, delay = 0 }) {
@@ -2357,7 +2349,7 @@ function Activities() {
   };
 
   return (
-    <Card id="activities" label="Activities" index={4} bgOverride="var(--bg2)">
+    <Card id="activities" label="Activities" index={4}>
       <div style={{ padding: "clamp(2rem,5vw,4rem) clamp(1.5rem,6vw,5rem)", minHeight: "100vh" }}>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", marginBottom: "4rem" }}>
           <SLabel n="05" text="Activities" />
@@ -2693,7 +2685,7 @@ function Credentials() {
   }, [activeCat, allCreds]);
 
   return (
-    <Card id="credentials" label="Credentials" index={5} bgOverride="var(--bg2)">
+    <Card id="credentials" label="Credentials" index={5}>
       <div style={{ padding: "clamp(2rem,5vw,4rem) clamp(1.5rem,6vw,5rem)", minHeight: "100vh", display: "flex", flexDirection: "column" }}>
         <SLabel n="06" text="Credentials" />
 
@@ -2740,7 +2732,7 @@ function Contact() {
   };
 
   return (
-    <Card id="contact" label="Contact" index={6} bgOverride="var(--bg)">
+    <Card id="contact" label="Contact" index={6}>
       <div style={{ padding: "clamp(2rem,5vw,4rem) clamp(1.5rem,6vw,5rem)", minHeight: "100vh" }}>
         <SLabel n="07" text="Contact" />
 
@@ -2862,11 +2854,6 @@ function PageHead() {
     "/contact": "Contact Tulya Jain — Full Stack Developer open to opportunities and collaborations."
   };
 
-  useEffect(() => {
-    const currentTitle = titles[pathname] || "Tulya Jain";
-    document.title = currentTitle;
-  }, [pathname]);
-
   return (
     <Helmet>
       <title>{titles[pathname] || "Tulya Jain"}</title>
@@ -2880,122 +2867,84 @@ function PageHead() {
 }
 
 function RouterSync() {
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
   const navigate = useNavigate();
-  const lastPath = useRef(null);
-  const isNavigatingRef = useRef(false);
-
-  // Sync Titles Mapping
-  const titles = {
-    "/": "Tulya Jain — Full Stack Developer",
-    "/about": "About — Tulya Jain",
-    "/work": "Selected Work — Tulya Jain",
-    "/skills": "Tech Stack — Tulya Jain",
-    "/hackathons": "Hackathons — Tulya Jain",
-    "/activities": "Activities — Tulya Jain",
-    "/credentials": "Credentials — Tulya Jain",
-    "/contact": "Contact — Tulya Jain"
-  };
+  const scrollPath = useRef(null);
+  const lenisRef = useRef(null);
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
-    let scrollTimeout;
-    const scrollThreshold = 160; // Bias to trigger before hitting the top
-
-    const handleScroll = () => {
-      if (isNavigatingRef.current) return;
-
-      // Special case: Top of page is always Home
-      if (window.scrollY < 100) {
-        if (window.location.pathname !== "/") {
-          lastPath.current = "/";
-          navigate("/", { replace: true });
-          document.title = titles["/"];
-        }
-        return;
-      }
-
-      const sections = NAVS.map(n => ({
-        id: n.toLowerCase(),
-        path: n === "Home" ? "/" : `/${n.toLowerCase()}`
-      }));
-
-      // Find the "most active" section (the one currently crossing the upper part of the screen)
-      let currentWinner = null;
-      for (const sect of sections) {
-        const el = document.getElementById(sect.id);
-        if (el) {
-          const rect = el.getBoundingClientRect();
-          // If the top of the section has entered the viewport's top region
-          if (rect.top <= scrollThreshold) {
-            currentWinner = sect.path;
-          }
-        }
-      }
-
-      if (currentWinner && window.location.pathname !== currentWinner) {
-        lastPath.current = currentWinner;
-        navigate(currentWinner, { replace: true });
-        if (titles[currentWinner]) {
-          document.title = titles[currentWinner];
-        }
-      }
-    };
-
-    const throttledScroll = () => {
-      if (!scrollTimeout) {
-        scrollTimeout = setTimeout(() => {
-          handleScroll();
-          scrollTimeout = null;
-        }, 100);
-      }
-    };
-
-    window.addEventListener("scroll", throttledScroll, { passive: true });
-
-    // Sync URL -> Section (Initial load or Click)
-    if (pathname !== lastPath.current) {
-      const targetId = pathname === "/" ? "home" : pathname.substring(1);
-      const targetEl = document.getElementById(targetId);
-      if (targetEl) {
-        isNavigatingRef.current = true;
-        targetEl.scrollIntoView({ behavior: "smooth" });
-
-        setTimeout(() => {
-          isNavigatingRef.current = false;
-        }, 1200); // Wait for smooth scroll to finish
-      }
-      lastPath.current = pathname;
-    }
-
+    if (reducedMotion) return;
+    const lenis = new Lenis({ autoRaf: true, lerp: 0.12 });
+    lenisRef.current = lenis;
+    registerLenis(lenis);
     return () => {
-      window.removeEventListener("scroll", throttledScroll);
-      if (scrollTimeout) clearTimeout(scrollTimeout);
+      registerLenis(null);
+      lenisRef.current = null;
+      lenis.destroy();
     };
-  }, [pathname, navigate]);
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    // A URL update from scrolling must not pull the viewport back to a heading.
+    if (scrollPath.current === pathname) {
+      scrollPath.current = null;
+      return;
+    }
+    const target = document.getElementById(pathname === "/" ? "home" : pathname.slice(1));
+    if (!target) return;
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(target, {
+        duration: 0.95,
+        easing: t => 1 - (1 - t) ** 4,
+        userData: { navigating: true },
+      });
+    } else {
+      target.scrollIntoView({ behavior: "instant" });
+    }
+  }, [pathname, key]);
+
+  useEffect(() => {
+    const sections = NAVS.map(name => document.getElementById(name.toLowerCase())).filter(Boolean);
+    let timer;
+    const updatePath = () => {
+      timer = null;
+      const lenis = lenisRef.current;
+      if (lenis?.isScrolling === "smooth" && lenis.userData.navigating) return;
+      const section = sections.findLast(el => el.getBoundingClientRect().top <= 160);
+      const path = !section || section.id === "home" ? "/" : "/" + section.id;
+      if (path !== window.location.pathname) {
+        scrollPath.current = path;
+        navigate(path, { replace: true });
+      }
+    };
+    const onScroll = () => {
+      if (!timer) timer = setTimeout(updatePath, 80);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      clearTimeout(timer);
+    };
+  }, [navigate]);
 
   return null;
 }
 
-/* ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═  SIGNATURE INTRO ═ ═ ═  */
 function SignatureIntro({ onEnter }) {
-  const [phase, setPhase] = useState(0);
+  const [finished, setFinished] = useState(false);
   const [hovered, setHovered] = useState(false);
 
-  // Both words revebl simultaneously via clip-path wipe — no flying letters, no jumping
-  // Tulya: left→right reveal | Jain: right→left reveal
-  // easeInOut visually completes ~1.8s. Phase 1 at 1950ms → feels instant after names
-  useEffect(() => {
-    const t1 = setTimeout(() => setPhase(1), 1950);
-    return () => clearTimeout(t1);
-  }, []);
+  // Reveal the controls when the second word finishes drawing.
+  const reducedMotion = useReducedMotion();
 
   const nameStyle = {
-    fontFamily: "'Dancing Script', cursive",
-    fontSize: "clamp(4rem, 11vw, 9.5rem)",
+    fontFamily: "var(--signature, 'Segoe Script', 'Brush Script MT', Georgia, serif)",
+    fontSize: "min(clamp(4rem, 11vw, 9.5rem), 22svh)",
     fontWeight: 700,
     lineHeight: 1.05,
     display: "block",
-    willChange: "clip-path",
+    willChange: finished ? "auto" : "clip-path",
   };
 
   const afterV = {
@@ -3017,10 +2966,6 @@ function SignatureIntro({ onEnter }) {
         overflow: "hidden",
       }}
     >
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap');
-      `}</style>
-
       {/* Vignette */}
       <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.55) 100%)", pointerEvents: "none" }} />
 
@@ -3031,7 +2976,7 @@ function SignatureIntro({ onEnter }) {
         <motion.div
           initial={{ clipPath: "inset(-15% 115% -15% -15%)" }}
           animate={{ clipPath: "inset(-15% -15% -15% -15%)" }}
-          transition={{ duration: 2.0, ease: "easeInOut" }}
+          transition={{ duration: reducedMotion ? 0 : 2, ease: "easeInOut" }}
           style={{ ...nameStyle, color: "var(--gold)" }}
         >Tulya</motion.div>
 
@@ -3039,24 +2984,24 @@ function SignatureIntro({ onEnter }) {
         <motion.div
           initial={{ clipPath: "inset(-15% -15% -15% 115%)" }}
           animate={{ clipPath: "inset(-15% -15% -15% -15%)" }}
-          transition={{ duration: 2.0, ease: "easeInOut", delay: 0.05 }}
+          transition={{ duration: reducedMotion ? 0 : 2, ease: "easeInOut", delay: reducedMotion ? 0 : 0.05 }}
+          onAnimationComplete={() => setFinished(true)}
           style={{ ...nameStyle, color: "var(--ink)", marginTop: "-0.15rem" }}
         >Jain</motion.div>
 
         {/* UNDERLINE — sweeps in from left */}
         <motion.div
           initial={{ scaleX: 0 }}
-          animate={phase >= 1 ? { scaleX: 1 } : {}}
+          animate={finished || reducedMotion ? { scaleX: 1 } : {}}
           transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
           style={{ width: "65%", height: 1, background: "var(--gold)", marginTop: "1rem", transformOrigin: "left" }}
         />
       </div>
 
-      {/* SUBTITLE + BUTTON — bppear after words are fully drawn */}
       <motion.div
         variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.2, delayChildren: 0 } } }}
         initial="hidden"
-        animate={phase >= 1 ? "visible" : "hidden"}
+        animate={finished || reducedMotion ? "visible" : "hidden"}
         style={{ display: "flex", flexDirection: "column", alignItems: "center" }}
       >
         <motion.p
@@ -3075,6 +3020,7 @@ function SignatureIntro({ onEnter }) {
 
         <motion.button
           variants={afterV}
+          disabled={!finished && !reducedMotion}
           onClick={onEnter}
           onMouseEnter={() => setHovered(true)}
           onMouseLeave={() => setHovered(false)}
@@ -3091,7 +3037,7 @@ function SignatureIntro({ onEnter }) {
             borderRadius: 40,
             cursor: "none",
             boxShadow: hovered ? "0 0 24px rgba(201,168,76,0.15)" : "none",
-            transition: "all 0.35s cubic-bezier(0.16,1,0.3,1)",
+            transition: "color 0.35s, border-color 0.35s, box-shadow 0.35s",
           }}
         >
           View Portfolio
@@ -3111,60 +3057,38 @@ export default function App() {
   const isBot = typeof navigator !== "undefined" && /Lighthouse|Googlebot|Chrome-Lighthouse|PTST|PageSpeed/i.test(navigator.userAgent);
   const [intro, setIntro] = useState(!isBot); // show signature intro unless bot
 
-  useEffect(() => {
-    const lenis = new Lenis({
-      duration: 0.85,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      orientation: 'vertical',
-      gestureOrientation: 'vertical',
-      smoothWheel: true,
-      wheelMultiplier: 1.05,
-      smoothTouch: false,
-      touchMultiplier: 2,
-      infinite: false,
-    });
-    registerLenis(lenis);
-    let rafId;
-    function raf(time) {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    }
-    rafId = requestAnimationFrame(raf);
-    return () => {
-      registerLenis(null);
-      if (rafId) cancelAnimationFrame(rafId);
-      lenis.destroy();
-    };
-  }, []);
+  const reducedMotion = useReducedMotion();
 
   return (
-    <div className="pg" style={{ position: "relative", background: "var(--bg)" }}>
-      <style>{G}</style>
-      {/* Cursor rendered globally so it shows on the intro screen too */}
-      {!isMobile && <Cursor />}
-      <AnimatePresence mode="wait">
-        {intro ? (
-          <SignatureIntro key="intro" onEnter={() => setIntro(false)} />
-        ) : (
-          <motion.div key="content" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }}>
-            <PageHead />
-            <RouterSync />
-            <Nav />
-            <FlowContours />
-            <main style={{ position: "relative", zIndex: 1 }}>
-              <Hero />
-              <About />
-              <SkillStrip />
-              <Work />
-              <Skills />
-              <Hackathons />
-              <Activities />
-              <Credentials />
-              <Contact />
-            </main>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+    <MotionConfig reducedMotion="user">
+      <div className="pg" style={{ position: "relative", background: "var(--bg)" }}>
+        <style>{G}</style>
+        {/* Cursor rendered globally so it shows on the intro screen too */}
+        {!isMobile && !reducedMotion && <Cursor />}
+        <AnimatePresence mode="wait">
+          {intro ? (
+            <SignatureIntro key="intro" onEnter={() => setIntro(false)} />
+          ) : (
+            <motion.div key="content" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }}>
+              <PageHead />
+              <RouterSync />
+              <Nav />
+              <FlowContours />
+              <main style={{ position: "relative", zIndex: 1 }}>
+                <Hero />
+                <About />
+                <SkillStrip />
+                <Work />
+                <Skills />
+                <Hackathons />
+                <Activities />
+                <Credentials />
+                <Contact />
+              </main>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </MotionConfig>
   );
 }
