@@ -946,7 +946,7 @@ function Hero() {
           </motion.h1>
         </div>
 
-        {/* Role + scroll cue */}
+        {/* Role */}
         <motion.div initial={{ opacity: 0, y: 16 }} animate={vis ? { opacity: 1, y: 0 } : {}}
           transition={{ duration: 0.7, delay: 0.85 }}
           style={{ marginTop: "2.5rem", display: "flex", flexDirection: "column", alignItems: "center", gap: "1.5rem" }}>
@@ -956,11 +956,6 @@ function Hero() {
               {D.role}
             </span>
             <div style={{ height: 1, width: 28, background: "var(--gold)" }} />
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, marginTop: "1rem" }}>
-            <span style={{ fontFamily: "var(--mono)", fontSize: "0.6rem", letterSpacing: "0.28em", color: "var(--ink3)", textTransform: "uppercase" }}>Scroll</span>
-            <motion.div animate={{ y: [0, 8, 0] }} transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-              style={{ width: 1, height: 32, background: "linear-gradient(to bottom, var(--gold), transparent)" }} />
           </div>
         </motion.div>
       </div>
