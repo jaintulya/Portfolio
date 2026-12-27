@@ -25,7 +25,7 @@ const D = {
   location: "Ahmedabad, India",
   bio: (
     <>
-      I'm a <span className="hl">Computer Engineering</span> student with a deep passion for <span className="hl">web development</span> and creating intuitive user experiences. My journey in tech is driven by curiosity and a commitment to continuous learning. Specializing in the <span className="hl">MERN stack</span>, I focus on building <span className="hl">responsive, modern web applications</span> that combine clean design with smooth animations. I believe in writing code that's not just functional, but elegant and maintainable. Through hands-on projects and real-world clone applications, I've developed a strong foundation in <span className="hl">frontend development</span> and <span className="hl">UI/UX design</span>. I'm constantly exploring new technologies and love to learn and explore new <span className="hl">AI tools</span> to push the boundaries of what's possible on the web.
+      I'm a <span className="hl">Computer Engineering</span> student and a <span className="hl">full-stack developer</span>. I use React for the web and <span className="hl">React Native</span> for mobile apps. I work on everything from the screens you see to the code and databases behind them. I enjoy making everyday tasks like tracking attendance or sending invoices easier.
     </>
   ),
   email: "tulya.jain.cg@gmail.com",
@@ -1119,7 +1119,7 @@ function About() {
           <div style={{ paddingTop: "0.5rem" }}>
             <div style={{ maxWidth: 800 }}>
               <h2 style={{ fontFamily: "var(--serif)", fontSize: "clamp(3.5rem,8.5vw,6.2rem)", fontWeight: 300, lineHeight: 0.95, letterSpacing: "-0.03em", color: "var(--gold)", marginBottom: "2.2rem" }}>
-                I design &amp; build<br /><em style={{ color: "var(--ink)" }}>web experiences.</em>
+                I design &amp; build<br /><em style={{ color: "var(--ink)" }}>web and mobile apps.</em>
               </h2>
               <p style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", lineHeight: 1.85, color: "var(--ink2)", fontWeight: 300, fontStyle: "italic", marginBottom: "3rem" }}>
                 {D.bio}
@@ -1129,7 +1129,7 @@ function About() {
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0" }}>
                 {[
                   { k: "Location", v: D.location },
-                  { k: "Specialty", v: "MERN Stack" },
+                  { k: "Specialty", v: "Full-stack & mobile" },
                   { k: "Degree", v: "Computer Eng." },
                   { k: "Status", v: "Open to roles" },
                 ].map(({ k, v }, i) => (
