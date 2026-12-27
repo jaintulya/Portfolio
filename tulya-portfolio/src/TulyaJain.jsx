@@ -2,7 +2,7 @@ import Background from "./Background";
 import FlowContours from "./FlowContours";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useLocation, useNavigate, NavLink, Link } from "react-router-dom";
-import { motion, AnimatePresence, useInView, MotionConfig, useReducedMotion } from "framer-motion";
+import { motion, AnimatePresence, useInView, MotionConfig, useReducedMotion, useScroll, useTransform, useMotionValue, useSpring, animate } from "framer-motion";
 import { Helmet } from "react-helmet";
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
@@ -10,7 +10,8 @@ import { GitHubCalendar } from 'react-github-calendar';
 import { Tooltip } from 'react-tooltip';
 import 'react-tooltip/dist/react-tooltip.css';
 import { createPortal } from "react-dom";
-import { ProjectItem, CertificatesGrid } from "./ProjectLayouts";
+import { ProjectItem } from "./ProjectLayouts";
+import CredentialVault3D from "./CredentialVault3D";
 import { registerLenis, useModalScrollLock } from "./modalScrollLock";
 import React from "react";
 import { useSlideshow } from "./useSlideshow";
@@ -899,60 +900,157 @@ const ghTheme = {
   dark: ['rgba(240,236,227,0.05)', 'rgba(201,168,76,0.2)', 'rgba(201,168,76,0.4)', 'rgba(201,168,76,0.7)', '#c9a84c'],
 };
 
-/* ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═  DATA ═ ═ ═  */
-function Hero() {
-  const [vis, setVis] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setVis(true), 120);
-    return () => clearTimeout(timer);
-  }, []);
+/* ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═  HERO ═ ═ ═  */
+function Hero({ active = true }) {
+  const isMobile = useMobile();
+  const reducedMotion = useReducedMotion();
+  const vis = active || reducedMotion;
+
+  const titleSize = "clamp(4.5rem, 15vw, 14rem)";
 
   return (
-    <section id="home" data-label="Home"
-      style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", position: "relative", background: "transparent", padding: "80px 2rem 4rem" }}>
+    <section
+      id="home"
+      data-label="Home"
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+        alignItems: "center",
+        position: "relative",
+        background: "transparent",
+        padding: "80px 2rem 4rem",
+        overflow: "hidden",
+      }}
+    >
       <Background />
-      {/* Corner coords */}
-      <div style={{ position: "absolute", top: 72, left: 28, fontFamily: "var(--mono)", fontSize: "0.58rem", color: "var(--ink3)", letterSpacing: "0.15em" }}>
-        23.0225° N, 72.5714° E
-      </div>
-      <div style={{ position: "absolute", top: 72, right: 28, fontFamily: "var(--mono)", fontSize: "0.58rem", color: "var(--ink3)", letterSpacing: "0.15em" }}>
-        TJ. {new Date().getFullYear()}
-      </div>
 
-      <div style={{ textAlign: "center", maxWidth: 900 }}>
-        <div style={{ overflow: "hidden" }}>
-          <motion.p initial={{ opacity: 0 }} animate={vis ? { opacity: 1 } : {}} transition={{ duration: 0.8, delay: 0 }}
-            style={{ fontFamily: "var(--mono)", fontSize: "clamp(0.65rem,1.2vw,0.85rem)", color: "var(--gold)", letterSpacing: "0.25em", textTransform: "uppercase", marginBottom: "1rem" }}>
-            Hii, I am
-          </motion.p>
-          <motion.h1 initial={{ y: "135%" }} animate={{ y: vis ? "0%" : "135%" }}
-            transition={{ duration: 0.5, delay: 0, ease: [0.16, 1, 0.3, 1] }}
-            style={{ fontFamily: "var(--serif)", fontSize: "clamp(4.5rem,15vw,14rem)", fontWeight: 300, lineHeight: 0.82, letterSpacing: "-0.04em", color: "var(--ink)", textTransform: "uppercase" }}>
-            TULYA
-          </motion.h1>
-        </div>
+      <div style={{ textAlign: "center", maxWidth: 1000, width: "100%" }}>
+        <motion.p
+          initial={{ opacity: 0, y: 8 }}
+          animate={vis ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }}
+          transition={{ duration: 0.75, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
+          style={{
+            fontFamily: "var(--mono)",
+            fontSize: "clamp(0.65rem, 1.2vw, 0.85rem)",
+            fontSynthesis: "none",
+            color: "var(--gold)",
+            letterSpacing: "0.25em",
+            textTransform: "uppercase",
+            marginBottom: isMobile ? "0.7rem" : "0.9rem",
+          }}
+        >
+          Hii, I am
+        </motion.p>
 
-        {/* Thin rule */}
-        <motion.div initial={{ scaleX: 0 }} animate={vis ? { scaleX: 1 } : { scaleX: 0 }}
-          transition={{ duration: 0.9, delay: 0.55, ease: [0.76, 0, 0.24, 1] }}
-          style={{ height: 1, background: "var(--rule)", margin: "0.6rem auto", maxWidth: 700, transformOrigin: "left" }} />
+        {/* TULYA — almost fully overlapping JAIN with just a subtle whisper of left offset */}
+        <motion.div
+          initial={{ x: "0em" }}
+          animate={{ x: vis ? "-0.14em" : "0em" }}
+          transition={{ duration: 0.9, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          style={{ fontSize: titleSize }}
+        >
+          <div style={{ overflow: "hidden", padding: "0.02em 0.04em 0.01em" }}>
+            <motion.h1
+              aria-label="Tulya Jain"
+              initial={{ y: "130%" }}
+              animate={{ y: vis ? "0%" : "130%" }}
+              transition={{ duration: 0.58, delay: 0.02, ease: [0.16, 1, 0.3, 1] }}
+              style={{
+                fontFamily: "var(--serif)",
+                fontSize: "1em",
+                fontWeight: 300,
+                lineHeight: 0.78,
+                letterSpacing: "-0.04em",
+                color: "var(--ink)",
+                textTransform: "uppercase",
+                margin: 0,
+              }}
+            >
+              TULYA
+            </motion.h1>
+          </div>
+        </motion.div>
 
-        {/* Leave room for the italic J below the baseline during the reveal. */}
-        <div style={{ overflow: "hidden", paddingBottom: "clamp(1rem, 3vw, 2.8rem)", marginBottom: "clamp(-2.8rem, -3vw, -1rem)" }}>
-          <motion.h1 initial={{ y: "135%" }} animate={{ y: vis ? "0%" : "135%" }}
-            transition={{ duration: 0.5, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
-            style={{ fontFamily: "var(--serif)", fontSize: "clamp(4.5rem,15vw,14rem)", fontWeight: 300, lineHeight: 0.82, letterSpacing: "-0.04em", color: "var(--gold)", fontStyle: "italic", textTransform: "uppercase" }}>
-            JAIN
-          </motion.h1>
-        </div>
+        {/* Tight vertical gap — thin rule tucked right into the seam so TULYA & JAIN almost touch/overlap vertically */}
+        <motion.div
+          initial={{ scaleX: 0 }}
+          animate={vis ? { scaleX: 1 } : { scaleX: 0 }}
+          transition={{ duration: 0.85, delay: 0.45, ease: [0.76, 0, 0.24, 1] }}
+          style={{
+            height: 1,
+            background: "var(--rule)",
+            margin: "0.12rem auto 0.06rem",
+            maxWidth: 680,
+            transformOrigin: "left",
+          }}
+        />
+
+        {/* JAIN — sits tightly right under TULYA with extra bottom clearance for italic J descender */}
+        <motion.div
+          initial={{ x: "0em" }}
+          animate={{ x: vis ? "0.14em" : "0em" }}
+          transition={{ duration: 0.9, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          style={{
+            fontSize: titleSize,
+            marginTop: "-0.03em",
+          }}
+        >
+          <div
+            style={{
+              overflow: "hidden",
+              paddingLeft: "0.14em",
+              paddingRight: "0.08em",
+              paddingBottom: "clamp(1rem, 3vw, 2.8rem)",
+              marginBottom: "clamp(-2.8rem, -3vw, -1rem)",
+            }}
+          >
+            <motion.div
+              aria-hidden="true"
+              initial={{ y: "130%" }}
+              animate={{ y: vis ? "0%" : "130%" }}
+              transition={{ duration: 0.6, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+              style={{
+                fontFamily: "var(--serif)",
+                fontSize: "1em",
+                fontWeight: 300,
+                lineHeight: 0.78,
+                letterSpacing: "-0.04em",
+                color: "var(--gold)",
+                fontStyle: "italic",
+                textTransform: "uppercase",
+              }}
+            >
+              JAIN
+            </motion.div>
+          </div>
+        </motion.div>
 
         {/* Role */}
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={vis ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.7, delay: 0.85 }}
-          style={{ marginTop: "2.5rem", display: "flex", flexDirection: "column", alignItems: "center", gap: "1.5rem" }}>
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={vis ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+          transition={{ duration: 0.7, delay: 0.65, ease: [0.16, 1, 0.3, 1] }}
+          style={{
+            marginTop: "2.1rem",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+          }}
+        >
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <div style={{ height: 1, width: 28, background: "var(--gold)" }} />
-            <span style={{ fontFamily: "var(--mono)", fontSize: "0.72rem", letterSpacing: "0.28em", color: "var(--gold)", textTransform: "uppercase" }}>
+            <span
+              style={{
+                fontFamily: "var(--mono)",
+                fontSize: "0.72rem",
+                fontSynthesis: "none",
+                letterSpacing: "0.28em",
+                color: "var(--gold)",
+                textTransform: "uppercase",
+              }}
+            >
               {D.role}
             </span>
             <div style={{ height: 1, width: 28, background: "var(--gold)" }} />
@@ -1658,6 +1756,23 @@ function Skills() {
 /* ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═  HACKATHON CHALLENGE BOARD ═ ═ ═  */
 function Hackathons() {
   const isMobile = useMobile();
+  const reducedMotion = useReducedMotion();
+  const boardRef = useRef(null);
+  const footerRef = useRef(null);
+
+  const { scrollYProgress: boardProgress } = useScroll({
+    target: boardRef,
+    offset: ["start 0.85", "end 0.25"],
+  });
+  const spineScaleY = useTransform(boardProgress, [0, 1], [0, 1]);
+
+  const { scrollYProgress: footerProgress } = useScroll({
+    target: footerRef,
+    offset: ["start 0.98", "start 0.72"],
+  });
+  const footerOpacity = useTransform(footerProgress, [0, 1], [0, 1]);
+  const footerY = useTransform(footerProgress, [0, 1], [20, 0]);
+
   return (
     <Card id="hackathons" label="Hackathons" index={3}>
       <div style={{ padding: "clamp(2rem,5vw,4rem) clamp(1.5rem,6vw,5rem)", minHeight: "100vh" }}>
@@ -1666,35 +1781,65 @@ function Hackathons() {
           <span style={{ fontFamily: "var(--mono)", fontSize: "0.7rem", letterSpacing: "0.4em", color: "var(--ink3)", textTransform: "uppercase", marginTop: "-2.5rem", marginBottom: "2rem" }}>Innovation • Code • Challenges</span>
         </div>
 
-        <div style={{
-          width: "100%",
-          display: "flex",
-          flexDirection: "column",
-          gap: isMobile ? "3rem" : "4rem",
-          maxWidth: isMobile ? "100%" : 1100,
-          margin: "0 auto",
-        }}>
+        <div
+          ref={boardRef}
+          style={{
+            position: "relative",
+            width: "100%",
+            display: "flex",
+            flexDirection: "column",
+            gap: isMobile ? "2.6rem" : "3.6rem",
+            maxWidth: isMobile ? "100%" : 1100,
+            margin: "0 auto",
+          }}
+        >
+          {/* Scroll-driven golden progress spine */}
+          {!isMobile && !reducedMotion && (
+            <div
+              aria-hidden="true"
+              style={{
+                position: "absolute",
+                left: -22,
+                top: 16,
+                bottom: 16,
+                width: 1,
+                background: "rgba(240,236,227,0.08)",
+                pointerEvents: "none",
+              }}
+            >
+              <motion.div
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  background: "linear-gradient(to bottom, var(--gold), rgba(201,168,76,0.35))",
+                  transformOrigin: "top",
+                  scaleY: spineScaleY,
+                }}
+              />
+            </div>
+          )}
+
           {D.hackathons.map((hack, i) => (
             <ChallengeCard key={i} hack={hack} index={i} isMobile={isMobile} />
           ))}
         </div>
 
-        <motion.p
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.5 }}
-          style={{
-            textAlign: "center",
-            marginTop: "4rem",
-            fontFamily: "var(--serif)",
-            fontSize: "1.2rem",
-            fontStyle: "italic",
-            color: "var(--ink2)"
-          }}
-        >
-          More challenges ahead.
-        </motion.p>
+        <div ref={footerRef}>
+          <motion.p
+            style={{
+              opacity: reducedMotion ? 1 : footerOpacity,
+              y: reducedMotion ? 0 : footerY,
+              textAlign: "center",
+              marginTop: "4rem",
+              fontFamily: "var(--serif)",
+              fontSize: "1.2rem",
+              fontStyle: "italic",
+              color: "var(--ink2)",
+            }}
+          >
+            More challenges ahead.
+          </motion.p>
+        </div>
       </div>
     </Card>
   );
@@ -1709,192 +1854,239 @@ function ChallengeCard({ hack, index, isMobile }) {
   const reducedMotion = useReducedMotion();
   const [imgIndex] = useSlideshow(hack.imgs, inView && !showModal && !reducedMotion);
 
-  const offset = [
-    { rotate: "-2deg", x: -120 },
-    { rotate: "1.5deg", x: 120 },
-    { rotate: "-1deg", x: -120 },
-    { rotate: "2deg", x: 120 },
-  ][index % 4];
+  // 100% scroll-linked progress — zero time delays, deterministic at any scroll speed
+  const { scrollYProgress } = useScroll({
+    target: cardRef,
+    offset: ["start 0.98", "end 0.02"],
+  });
+
+  const side = index % 2 === 0 ? 1 : -1;
+  const slideDist = isMobile ? 34 : 78;
+
+  const cardOpacity = useTransform(scrollYProgress, [0, 0.1, 0.19, 0.81, 0.9, 1], [0.06, 0.72, 1, 1, 0.72, 0.06]);
+  const cardScale = useTransform(scrollYProgress, [0, 0.19, 0.81, 1], [0.92, 1, 1, 0.93]);
+  const cardY = useTransform(scrollYProgress, [0, 0.19, 0.81, 1], [46, 0, 0, -46]);
+  const cardRotateX = useTransform(scrollYProgress, [0, 0.19, 0.81, 1], [isMobile ? 4 : 7, 0, 0, isMobile ? -4 : -7]);
+
+  const imgX = useTransform(scrollYProgress, [0, 0.2, 0.8, 1], [-side * slideDist, 0, 0, side * (slideDist * 0.55)]);
+  const imgParallaxY = useTransform(scrollYProgress, [0, 1], [-12, 12]);
+
+  const contentX = useTransform(scrollYProgress, [0, 0.2, 0.8, 1], [side * slideDist, 0, 0, -side * (slideDist * 0.55)]);
+  const contentOpacity = useTransform(scrollYProgress, [0, 0.12, 0.2, 0.8, 0.88, 1], [0.05, 0.75, 1, 1, 0.75, 0.05]);
+  const traceScaleX = useTransform(scrollYProgress, [0.04, 0.35, 0.85], [0, 1, 1]);
 
   return (
     <>
-      <motion.div
+      <div
         ref={cardRef}
-        initial={{ opacity: 0, y: 60 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: false, amount: 0.2 }}
-        transition={{ duration: 0.6, delay: index * 0.12, ease: [0.16, 1, 0.3, 1] }}
         style={{
-          display: "grid",
-          gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
-          gap: isMobile ? "2rem" : "3rem",
-          alignItems: "center",
-          background: "var(--bg3)",
-          border: "1px solid var(--rule)",
-          borderRadius: 12,
-          padding: isMobile ? "0" : "2rem",
-          overflow: "hidden",
-          minHeight: isMobile ? "auto" : 280,
+          perspective: 1100,
+          width: "100%",
         }}
       >
-        {/* IMAGE CONTAINER - Left side (or top on mobile) */}
         <motion.div
-          initial={{ x: offset.x, opacity: 0 }}
-          whileInView={{ x: 0, opacity: 1 }}
-          viewport={{ once: false, amount: 0.2 }}
-          transition={{ duration: 0.7, delay: index * 0.12 + 0.1, ease: [0.16, 1, 0.3, 1] }}
-          onMouseEnter={() => { setHover(true); setImgHover(true); }}
-          onMouseLeave={() => { setHover(false); setImgHover(false); }}
-          onClick={() => setShowModal(true)}
           style={{
+            opacity: reducedMotion ? 1 : cardOpacity,
+            scale: reducedMotion ? 1 : cardScale,
+            y: reducedMotion ? 0 : cardY,
+            rotateX: reducedMotion ? 0 : cardRotateX,
             position: "relative",
-            borderRadius: 8,
+            display: "grid",
+            gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
+            gap: isMobile ? "1.4rem" : "3rem",
+            alignItems: "center",
+            background: "var(--bg3)",
+            border: "1px solid var(--rule)",
+            borderRadius: 12,
+            padding: isMobile ? "0" : "2rem",
             overflow: "hidden",
-            cursor: "pointer",
-            aspectRatio: isMobile ? "16/10" : "4/3",
-            background: "var(--bg2)",
+            minHeight: isMobile ? "auto" : 280,
+            willChange: "transform, opacity",
           }}
         >
-          <AnimatedImage
-            key={imgIndex}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            src={hack.imgs ? hack.imgs[imgIndex] : hack.img}
-            alt={hack.name}
-            loading="lazy"
-            style={{
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-              filter: imgHover ? "blur(8px) brightness(0.5)" : "blur(0px) brightness(0.9)",
-              transition: "filter 0.5s, transform 0.5s",
-              transform: imgHover ? "scale(1.05)" : "scale(1)",
-            }}
-          />
-          
-          {/* Hover overlay with text */}
+          {/* Scroll-driven top gold trace line */}
+          {!reducedMotion && (
+            <motion.div
+              aria-hidden="true"
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 1.5,
+                background: "linear-gradient(90deg, transparent, var(--gold), transparent)",
+                transformOrigin: side > 0 ? "left" : "right",
+                scaleX: traceScaleX,
+                pointerEvents: "none",
+                zIndex: 3,
+              }}
+            />
+          )}
+
+          {/* IMAGE CONTAINER - Left side (or top on mobile) */}
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: imgHover ? 1 : 0 }}
             style={{
-              position: "absolute",
-              inset: 0,
+              x: reducedMotion ? 0 : imgX,
+              position: "relative",
+              borderRadius: isMobile ? "12px 12px 0 0" : 8,
+              overflow: "hidden",
+              cursor: "pointer",
+              aspectRatio: isMobile ? "16/10" : "4/3",
+              background: "var(--bg2)",
+              willChange: "transform",
+            }}
+            onMouseEnter={() => { setHover(true); setImgHover(true); }}
+            onMouseLeave={() => { setHover(false); setImgHover(false); }}
+            onClick={() => setShowModal(true)}
+          >
+            <motion.div
+              style={{
+                width: "100%",
+                height: "100%",
+                y: reducedMotion ? 0 : imgParallaxY,
+                scale: 1.07,
+              }}
+            >
+              <AnimatedImage
+                key={imgIndex}
+                initial={hack.imgs?.length > 1 ? { opacity: 0 } : false}
+                animate={{ opacity: 1 }}
+                src={hack.imgs ? hack.imgs[imgIndex] : hack.img}
+                alt={hack.name}
+                loading="lazy"
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  filter: imgHover ? "blur(8px) brightness(0.5)" : "blur(0px) brightness(0.9)",
+                  transition: "filter 0.5s, transform 0.5s",
+                  transform: imgHover ? "scale(1.05)" : "scale(1)",
+                }}
+              />
+            </motion.div>
+
+            {/* Hover overlay with text */}
+            <motion.div
+              initial={false}
+              animate={{ opacity: imgHover ? 1 : 0 }}
+              style={{
+                position: "absolute",
+                inset: 0,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                background: "rgba(13,12,10,0.4)",
+                backdropFilter: "blur(4px)",
+              }}
+            >
+              <span style={{
+                fontFamily: "var(--mono)",
+                fontSize: "0.75rem",
+                letterSpacing: "0.2em",
+                color: "var(--ink)",
+                textTransform: "uppercase",
+                border: "1px solid var(--gold)",
+                padding: "12px 24px",
+                borderRadius: 4,
+              }}>
+                Click to View
+              </span>
+            </motion.div>
+          </motion.div>
+
+          {/* CONTENT CONTAINER - Right side (or bottom on mobile) */}
+          <motion.div
+            style={{
+              x: reducedMotion ? 0 : contentX,
+              opacity: reducedMotion ? 1 : contentOpacity,
               display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              background: "rgba(13,12,10,0.4)",
-              backdropFilter: "blur(4px)",
+              flexDirection: "column",
+              gap: isMobile ? "0.8rem" : "1rem",
+              padding: isMobile ? "0 1.15rem 1.25rem" : "0",
+              willChange: "transform, opacity",
             }}
           >
-            <span style={{
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem" }}>
+              <h3 style={{
+                fontFamily: "var(--serif)",
+                fontSize: isMobile ? "1.3rem" : "1.5rem",
+                fontWeight: 400,
+                color: "var(--gold)",
+                lineHeight: 1.1
+              }}>{hack.name}</h3>
+              <span style={{
+                fontFamily: "var(--mono)",
+                fontSize: "0.58rem",
+                letterSpacing: "0.1em",
+                color: "var(--ink3)",
+                textTransform: "uppercase",
+                border: "1px solid var(--rule)",
+                padding: "4px 8px",
+                borderRadius: 4,
+                flexShrink: 0,
+              }}>{hack.year}</span>
+            </div>
+
+            <p style={{
               fontFamily: "var(--mono)",
-              fontSize: "0.75rem",
-              letterSpacing: "0.2em",
-              color: "var(--ink)",
-              textTransform: "uppercase",
-              border: "1px solid var(--gold)",
-              padding: "12px 24px",
-              borderRadius: 4,
-            }}>
-              Click to View
-            </span>
+              fontSize: "0.68rem",
+              letterSpacing: "0.08em",
+              color: "var(--ink2)",
+            }}>{hack.issuer}</p>
+
+            <p style={{
+              fontFamily: "var(--serif)",
+              fontStyle: "italic",
+              fontSize: isMobile ? "0.85rem" : "0.9rem",
+              lineHeight: 1.6,
+              color: "var(--ink2)",
+              fontWeight: 300,
+            }}>{hack.desc}</p>
+
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
+              {hack.tags.map(tag => (
+                <span key={tag} style={{
+                  fontFamily: "var(--mono)",
+                  fontSize: "0.52rem",
+                  letterSpacing: "0.08em",
+                  color: "var(--gold)",
+                  background: "rgba(201,168,76,0.08)",
+                  border: "1px solid rgba(201,168,76,0.2)",
+                  padding: "3px 8px",
+                  borderRadius: 4,
+                  textTransform: "uppercase"
+                }}>{tag}</span>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              data-cur
+              onMouseEnter={() => setHover(true)}
+              onMouseLeave={() => setHover(false)}
+              onClick={() => setShowModal(true)}
+              style={{
+                marginTop: isMobile ? "0.5rem" : "0.8rem",
+                alignSelf: "flex-start",
+                fontFamily: "var(--mono)",
+                fontSize: "0.65rem",
+                letterSpacing: "0.15em",
+                color: hover ? "var(--bg)" : "var(--ink)",
+                background: hover ? "var(--gold)" : "transparent",
+                border: "1px solid var(--gold)",
+                padding: "10px 20px",
+                borderRadius: 4,
+                textTransform: "uppercase",
+                fontWeight: 600,
+                cursor: "pointer",
+                transition: "all 0.3s cubic-bezier(0.16,1,0.3,1)",
+              }}
+            >
+              View Credential →
+            </button>
           </motion.div>
         </motion.div>
-
-        {/* CONTENT CONTAINER - Right side (or bottom on mobile) */}
-        <motion.div
-          initial={{ x: -offset.x, opacity: 0 }}
-          whileInView={{ x: 0, opacity: 1 }}
-          viewport={{ once: false, amount: 0.2 }}
-          transition={{ duration: 0.7, delay: index * 0.12 + 0.2, ease: [0.16, 1, 0.3, 1] }}
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: isMobile ? "0.8rem" : "1rem",
-            padding: isMobile ? "1rem" : "0",
-          }}
-        >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <h3 style={{
-              fontFamily: "var(--serif)",
-              fontSize: isMobile ? "1.3rem" : "1.5rem",
-              fontWeight: 400,
-              color: "var(--gold)",
-              lineHeight: 1.1
-            }}>{hack.name}</h3>
-            <span style={{
-              fontFamily: "var(--mono)",
-              fontSize: "0.58rem",
-              letterSpacing: "0.1em",
-              color: "var(--ink3)",
-              textTransform: "uppercase",
-              border: "1px solid var(--rule)",
-              padding: "4px 8px",
-              borderRadius: 4,
-            }}>{hack.year}</span>
-          </div>
-
-          <p style={{
-            fontFamily: "var(--mono)",
-            fontSize: "0.68rem",
-            letterSpacing: "0.08em",
-            color: "var(--ink2)",
-          }}>{hack.issuer}</p>
-
-          <p style={{
-            fontFamily: "var(--serif)",
-            fontStyle: "italic",
-            fontSize: isMobile ? "0.85rem" : "0.9rem",
-            lineHeight: 1.6,
-            color: "var(--ink2)",
-            fontWeight: 300,
-          }}>{hack.desc}</p>
-
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
-            {hack.tags.map(tag => (
-              <span key={tag} style={{
-                fontFamily: "var(--mono)",
-                fontSize: "0.52rem",
-                letterSpacing: "0.08em",
-                color: "var(--gold)",
-                background: "rgba(201,168,76,0.08)",
-                border: "1px solid rgba(201,168,76,0.2)",
-                padding: "3px 8px",
-                borderRadius: 4,
-                textTransform: "uppercase"
-              }}>{tag}</span>
-            ))}
-          </div>
-
-          <motion.button
-            initial={{ opacity: 0, y: 10 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: index * 0.12 + 0.3 }}
-            onMouseEnter={() => setHover(true)}
-            onMouseLeave={() => setHover(false)}
-            onClick={() => setShowModal(true)}
-            style={{
-              marginTop: isMobile ? "0.5rem" : "0.8rem",
-              alignSelf: "flex-start",
-              fontFamily: "var(--mono)",
-              fontSize: "0.65rem",
-              letterSpacing: "0.15em",
-              color: hover ? "var(--bg)" : "var(--ink)",
-              background: hover ? "var(--gold)" : "transparent",
-              border: "1px solid var(--gold)",
-              padding: "10px 20px",
-              borderRadius: 4,
-              textTransform: "uppercase",
-              fontWeight: 600,
-              cursor: "pointer",
-              transition: "all 0.3s cubic-bezier(0.16,1,0.3,1)",
-            }}
-          >
-            View Credential →
-          </motion.button>
-        </motion.div>
-      </motion.div>
+      </div>
 
       <AnimatePresence>
         {showModal && (
@@ -2655,6 +2847,7 @@ function Coverflow({ cats, active, onSelect }) {
 
 function Credentials() {
   const [activeCat, setActiveCat] = useState("All");
+  const [autoOrbit, setAutoOrbit] = useState(true);
   const isMobile = useMobile();
 
   const cats = ["All", "Courses", "Hackathons"];
@@ -2681,23 +2874,162 @@ function Credentials() {
 
   return (
     <Card id="credentials" label="Credentials" index={5}>
-      <div style={{ padding: "clamp(2rem,5vw,4rem) clamp(1.5rem,6vw,5rem)", minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+      <style>{`
+        @keyframes credOrbitSpin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        .cred-bar-btn {
+          font-synthesis: none;
+        }
+        .cred-bar-btn:hover {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      `}</style>
+      <div style={{ padding: "clamp(2rem,5vw,4rem) clamp(1rem,5vw,4.5rem)", minHeight: "100vh", display: "flex", flexDirection: "column" }}>
         <SLabel n="06" text="Credentials" />
 
-        {/* CATEGORY FILTER — pills on desktop, circular 3D coverflow on mobile */}
+        {/* UNIFIED CATEGORY FILTER + AESTHETIC AUTO-ORBIT CAPSULE */}
         <div style={{
           display: "flex",
           justifyContent: "center",
-          marginBottom: isMobile ? "2.5rem" : "4rem",
+          marginBottom: isMobile ? "1.3rem" : "2rem",
           width: "100%",
-          overflow: "hidden",
         }}>
-          {isMobile
-            ? <Coverflow cats={cats} active={activeCat} onSelect={setActiveCat} />
-            : <PillFilter cats={cats} active={activeCat} onSelect={setActiveCat} />}
+          <div
+            className="no-scrollbar"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              flexWrap: "nowrap",
+              overflowX: "auto",
+              background: "rgba(22,20,16,0.72)",
+              border: "1px solid rgba(240,236,227,0.09)",
+              borderRadius: 999,
+              padding: isMobile ? "4px" : "6px",
+              gap: isMobile ? "3px" : "6px",
+              maxWidth: "100%",
+              boxShadow: "0 12px 32px rgba(0,0,0,0.28)",
+            }}
+          >
+            {cats.map((c) => {
+              const isActive = activeCat === c;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  className="cred-bar-btn"
+                  onClick={() => setActiveCat(c)}
+                  data-cur
+                  style={{
+                    background: isActive ? "var(--gold)" : "transparent",
+                    border: "none",
+                    fontFamily: "var(--mono)",
+                    fontSize: isMobile ? "0.55rem" : "0.68rem",
+                    letterSpacing: isMobile ? "0.11em" : "0.18em",
+                    color: isActive ? "var(--bg)" : "var(--ink2)",
+                    padding: isMobile ? "9px 12px" : "11px 24px",
+                    borderRadius: 999,
+                    textTransform: "uppercase",
+                    transition: "background 0.28s ease, color 0.28s ease",
+                    fontWeight: isActive ? 500 : 400,
+                    whiteSpace: "nowrap",
+                    flexShrink: 0,
+                    cursor: "pointer",
+                  }}
+                >
+                  {c}
+                </button>
+              );
+            })}
+
+            {/* Subtle architectural divider */}
+            <div
+              aria-hidden="true"
+              style={{
+                width: 1,
+                height: isMobile ? 18 : 22,
+                background: "rgba(240,236,227,0.12)",
+                margin: isMobile ? "0 2px" : "0 4px",
+                flexShrink: 0,
+              }}
+            />
+
+            {/* Aesthetic Auto-Orbit Toggle Button */}
+            <button
+              type="button"
+              className="cred-bar-btn"
+              aria-pressed={autoOrbit}
+              title={autoOrbit ? "Pause automatic 3D orbit" : "Resume automatic 3D orbit"}
+              onClick={() => setAutoOrbit((v) => !v)}
+              data-cur
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: isMobile ? 6 : 8,
+                background: autoOrbit
+                  ? "linear-gradient(135deg, rgba(201,168,76,0.14) 0%, rgba(201,168,76,0.05) 100%)"
+                  : "rgba(240,236,227,0.02)",
+                border: `1px solid ${autoOrbit ? "rgba(201,168,76,0.38)" : "rgba(240,236,227,0.08)"}`,
+                fontFamily: "var(--mono)",
+                fontSize: isMobile ? "0.55rem" : "0.66rem",
+                letterSpacing: isMobile ? "0.11em" : "0.16em",
+                color: autoOrbit ? "var(--gold)" : "var(--ink3)",
+                padding: isMobile ? "8px 11px" : "10px 18px",
+                borderRadius: 999,
+                textTransform: "uppercase",
+                fontWeight: 400,
+                whiteSpace: "nowrap",
+                flexShrink: 0,
+                cursor: "pointer",
+                transition: "all 0.28s ease",
+              }}
+            >
+              <svg
+                width={isMobile ? "13" : "15"}
+                height={isMobile ? "13" : "15"}
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+                style={{
+                  flexShrink: 0,
+                  display: "block",
+                  animation: autoOrbit ? "credOrbitSpin 7s linear infinite" : "none",
+                }}
+              >
+                <ellipse
+                  cx="8"
+                  cy="8"
+                  rx="6.2"
+                  ry="3.1"
+                  transform="rotate(-24 8 8)"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                  strokeOpacity={autoOrbit ? "0.9" : "0.55"}
+                />
+                <circle
+                  cx="8"
+                  cy="8"
+                  r="1.45"
+                  fill="currentColor"
+                  fillOpacity={autoOrbit ? "1" : "0.45"}
+                />
+                {autoOrbit && (
+                  <circle cx="13.4" cy="5.6" r="1.15" fill="currentColor" />
+                )}
+              </svg>
+              <span>{isMobile ? "Auto" : "Auto Orbit"}</span>
+            </button>
+          </div>
         </div>
 
-        <CertificatesGrid certs={filtered} isMobile={isMobile} />
+        <CredentialVault3D
+          key={activeCat}
+          certs={filtered}
+          isMobile={isMobile}
+          autoOrbit={autoOrbit}
+        />
       </div>
     </Card>
   );
@@ -2926,12 +3258,115 @@ function RouterSync() {
   return null;
 }
 
-function SignatureIntro({ onEnter }) {
+function SignatureIntro({ onOpenStart, onOpenComplete }) {
   const [finished, setFinished] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const [isOpening, setIsOpening] = useState(false);
+  const [fillOrigin, setFillOrigin] = useState({ x: "50%", y: "50%" });
+  const [ringOrigin, setRingOrigin] = useState({ x: 0, y: 0 });
 
-  // Reveal the controls when the second word finishes drawing.
+  const btnRef = useRef(null);
   const reducedMotion = useReducedMotion();
+
+  // Magnetic pull springs for View Portfolio button
+  const magX = useMotionValue(0);
+  const magY = useMotionValue(0);
+  const smoothMagX = useSpring(magX, { stiffness: 220, damping: 18, mass: 0.6 });
+  const smoothMagY = useSpring(magY, { stiffness: 220, damping: 18, mass: 0.6 });
+  const labelParallaxX = useTransform(smoothMagX, (v) => v * 0.35);
+  const labelParallaxY = useTransform(smoothMagY, (v) => v * 0.35);
+
+  // Expanding circular iris portal punched directly through the preloader veil from button coordinates
+  const apertureR = useMotionValue(0);
+  const originX = useMotionValue(0);
+  const originY = useMotionValue(0);
+
+  const maskGradient = useTransform(
+    [apertureR, originX, originY],
+    ([r, ox, oy]) =>
+      r <= 0.5
+        ? "none"
+        : `radial-gradient(circle at ${ox.toFixed(1)}px ${oy.toFixed(1)}px, transparent ${Math.max(0, r - 28).toFixed(1)}px, #000 ${(r + 28).toFixed(1)}px)`
+  );
+
+  const ringDiameter = useTransform(apertureR, (r) => Math.max(0, r * 2));
+  const ringOpacity = useTransform(apertureR, [0, 60, 900, 1800], [0, 0.85, 0.45, 0]);
+
+  const updateFillPoint = (e) => {
+    if (!btnRef.current) return;
+    const rect = btnRef.current.getBoundingClientRect();
+    setFillOrigin({
+      x: `${(e.clientX - rect.left).toFixed(1)}px`,
+      y: `${(e.clientY - rect.top).toFixed(1)}px`,
+    });
+  };
+
+  const handleBtnMouseEnter = (e) => {
+    setHovered(true);
+    updateFillPoint(e);
+  };
+
+  const handleBtnMouseMove = (e) => {
+    if (reducedMotion || isOpening || !btnRef.current) return;
+    const rect = btnRef.current.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const dx = Math.max(-10, Math.min(10, (e.clientX - cx) * 0.22));
+    const dy = Math.max(-8, Math.min(8, (e.clientY - cy) * 0.28));
+    magX.set(dx);
+    magY.set(dy);
+  };
+
+  const handleBtnMouseLeave = (e) => {
+    setHovered(false);
+    updateFillPoint(e);
+    magX.set(0);
+    magY.set(0);
+  };
+
+  const handleEnterClick = (e) => {
+    if (isOpening) return;
+
+    let cx = typeof window !== "undefined" ? window.innerWidth / 2 : 500;
+    let cy = typeof window !== "undefined" ? window.innerHeight * 0.72 : 500;
+
+    if (btnRef.current) {
+      const rect = btnRef.current.getBoundingClientRect();
+      cx = e?.clientX && e.clientX > 0 ? e.clientX : rect.left + rect.width / 2;
+      cy = e?.clientY && e.clientY > 0 ? e.clientY : rect.top + rect.height / 2;
+    }
+
+    if (reducedMotion) {
+      onOpenStart?.();
+      onOpenComplete?.();
+      return;
+    }
+
+    originX.set(cx);
+    originY.set(cy);
+    setRingOrigin({ x: cx, y: cy });
+    setIsOpening(true);
+    magX.set(0);
+    magY.set(0);
+
+    onOpenStart?.();
+
+    const maxR =
+      typeof window !== "undefined"
+        ? Math.hypot(
+            Math.max(cx, window.innerWidth - cx),
+            Math.max(cy, window.innerHeight - cy)
+          ) * 1.12
+        : 1600;
+
+    animate(apertureR, maxR, {
+      duration: 0.96,
+      ease: [0.76, 0, 0.24, 1],
+      onComplete: () => {
+        onOpenComplete?.();
+      },
+    });
+  };
 
   const nameStyle = {
     fontFamily: "var(--signature, 'Segoe Script', 'Brush Script MT', Georgia, serif)",
@@ -2948,111 +3383,291 @@ function SignatureIntro({ onEnter }) {
   };
 
   return (
-    <motion.div
-      key="signature-intro"
-      initial={{ opacity: 1 }}
-      exit={{ y: "-100vh", opacity: 0 }}
-      transition={{ duration: 0.9, ease: [0.76, 0, 0.24, 1] }}
+    <div
       style={{
-        position: "fixed", inset: 0, zIndex: 10001,
-        background: "var(--bg)",
-        display: "flex", flexDirection: "column",
-        alignItems: "center", justifyContent: "center",
+        position: "fixed",
+        inset: 0,
+        zIndex: 10001,
+        pointerEvents: isOpening ? "none" : "auto",
         overflow: "hidden",
       }}
     >
-      {/* Vignette */}
-      <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.55) 100%)", pointerEvents: "none" }} />
+      <style>{`
+        .intro-portal-btn {
+          font-synthesis: none;
+        }
+        .intro-portal-btn:hover {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      `}</style>
 
-      {/* NAMES */}
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", lineHeight: 1 }}>
-
-        {/* TULYA — smooth wipe: left → right, negative inset to avoid cutting cursive glyphs */}
-        <motion.div
-          initial={{ clipPath: "inset(-15% 115% -15% -15%)" }}
-          animate={{ clipPath: "inset(-15% -15% -15% -15%)" }}
-          transition={{ duration: reducedMotion ? 0 : 2, ease: "easeInOut" }}
-          style={{ ...nameStyle, color: "var(--gold)" }}
-        >Tulya</motion.div>
-
-        {/* JAIN — smooth wipe: right → left, starts simultaneously */}
-        <motion.div
-          initial={{ clipPath: "inset(-15% -15% -15% 115%)" }}
-          animate={{ clipPath: "inset(-15% -15% -15% -15%)" }}
-          transition={{ duration: reducedMotion ? 0 : 2, ease: "easeInOut", delay: reducedMotion ? 0 : 0.05 }}
-          onAnimationComplete={() => setFinished(true)}
-          style={{ ...nameStyle, color: "var(--ink)", marginTop: "-0.15rem" }}
-        >Jain</motion.div>
-
-        {/* UNDERLINE — sweeps in from left */}
-        <motion.div
-          initial={{ scaleX: 0 }}
-          animate={finished || reducedMotion ? { scaleX: 1 } : {}}
-          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-          style={{ width: "65%", height: 1, background: "var(--gold)", marginTop: "1rem", transformOrigin: "left" }}
-        />
-      </div>
-
+      {/* Masked Dark Preloader Veil (punched open radially from the clicked button!) */}
       <motion.div
-        variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.2, delayChildren: 0 } } }}
-        initial="hidden"
-        animate={finished || reducedMotion ? "visible" : "hidden"}
-        style={{ display: "flex", flexDirection: "column", alignItems: "center" }}
+        style={{
+          position: "absolute",
+          inset: 0,
+          background: "var(--bg)",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          overflow: "hidden",
+          WebkitMaskImage: maskGradient,
+          maskImage: maskGradient,
+        }}
       >
-        <motion.p
-          variants={afterV}
+        {/* Vignette */}
+        <div
           style={{
-            fontFamily: "var(--mono)",
-            fontSize: "0.68rem",
-            letterSpacing: "0.44em",
-            color: "var(--ink3)",
-            textTransform: "uppercase",
-            margin: "2rem 0 2.8rem",
+            position: "absolute",
+            inset: 0,
+            background:
+              "radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.55) 100%)",
+            pointerEvents: "none",
           }}
-        >
-          Full Stack Developer
-        </motion.p>
+        />
 
-        <motion.button
-          variants={afterV}
-          disabled={!finished && !reducedMotion}
-          onClick={onEnter}
-          onMouseEnter={() => setHovered(true)}
-          onMouseLeave={() => setHovered(false)}
-          data-cur
+        {/* 3D Fly-Through Content Wrapper (zooms forward past camera on click instead of sliding up!) */}
+        <motion.div
+          animate={
+            isOpening
+              ? { scale: 1.24, opacity: 0, filter: "blur(8px)" }
+              : { scale: 1, opacity: 1, filter: "blur(0px)" }
+          }
+          transition={{ duration: 0.54, ease: [0.32, 0, 0.67, 0] }}
           style={{
-            background: "none",
-            border: `1px solid ${hovered ? "var(--gold)" : "rgba(240,236,227,0.2)"}`,
-            color: hovered ? "var(--gold)" : "var(--ink)",
-            fontFamily: "var(--mono)",
-            fontSize: "0.68rem",
-            letterSpacing: "0.28em",
-            textTransform: "uppercase",
-            padding: "1rem 3.2rem",
-            borderRadius: 40,
-            cursor: "none",
-            boxShadow: hovered ? "0 0 24px rgba(201,168,76,0.15)" : "none",
-            transition: "color 0.35s, border-color 0.35s, box-shadow 0.35s",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
           }}
         >
-          View Portfolio
-        </motion.button>
+          {/* NAMES */}
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", lineHeight: 1 }}>
+            {/* TULYA — smooth wipe: left → right */}
+            <motion.div
+              initial={{ clipPath: "inset(-15% 115% -15% -15%)" }}
+              animate={{ clipPath: "inset(-15% -15% -15% -15%)" }}
+              transition={{ duration: reducedMotion ? 0 : 2, ease: "easeInOut" }}
+              style={{ ...nameStyle, color: "var(--gold)" }}
+            >
+              Tulya
+            </motion.div>
+
+            {/* JAIN — smooth wipe: right → left */}
+            <motion.div
+              initial={{ clipPath: "inset(-15% -15% -15% 115%)" }}
+              animate={{ clipPath: "inset(-15% -15% -15% -15%)" }}
+              transition={{
+                duration: reducedMotion ? 0 : 2,
+                ease: "easeInOut",
+                delay: reducedMotion ? 0 : 0.05,
+              }}
+              onAnimationComplete={() => setFinished(true)}
+              style={{ ...nameStyle, color: "var(--ink)", marginTop: "-0.15rem" }}
+            >
+              Jain
+            </motion.div>
+
+            {/* UNDERLINE */}
+            <motion.div
+              initial={{ scaleX: 0 }}
+              animate={finished || reducedMotion ? { scaleX: 1 } : {}}
+              transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+              style={{
+                width: "65%",
+                height: 1,
+                background: "var(--gold)",
+                marginTop: "1rem",
+                transformOrigin: "left",
+              }}
+            />
+          </div>
+
+          <motion.div
+            variants={{
+              hidden: {},
+              visible: { transition: { staggerChildren: 0.2, delayChildren: 0 } },
+            }}
+            initial="hidden"
+            animate={finished || reducedMotion ? "visible" : "hidden"}
+            style={{ display: "flex", flexDirection: "column", alignItems: "center" }}
+          >
+            <motion.p
+              variants={afterV}
+              style={{
+                fontFamily: "var(--mono)",
+                fontSize: "0.68rem",
+                fontSynthesis: "none",
+                letterSpacing: "0.44em",
+                color: "var(--ink3)",
+                textTransform: "uppercase",
+                margin: "2rem 0 2.6rem",
+              }}
+            >
+              Full Stack Developer
+            </motion.p>
+
+            {/* Magnetic + Liquid Gold Entry-Fill Button */}
+            <motion.div
+              variants={afterV}
+              style={{
+                position: "relative",
+                x: smoothMagX,
+                y: smoothMagY,
+              }}
+            >
+              {/* Subtle outer breathing halo on hover */}
+              <motion.div
+                aria-hidden="true"
+                animate={
+                  hovered && !isOpening
+                    ? { opacity: 1, scale: 1.045 }
+                    : { opacity: 0, scale: 0.96 }
+                }
+                transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                style={{
+                  position: "absolute",
+                  inset: -6,
+                  borderRadius: 999,
+                  border: "1px solid rgba(201,168,76,0.28)",
+                  pointerEvents: "none",
+                }}
+              />
+
+              <motion.button
+                ref={btnRef}
+                type="button"
+                className="intro-portal-btn"
+                disabled={!finished && !reducedMotion}
+                whileTap={{ scale: 0.94 }}
+                onClick={handleEnterClick}
+                onMouseEnter={handleBtnMouseEnter}
+                onMouseMove={handleBtnMouseMove}
+                onMouseLeave={handleBtnMouseLeave}
+                data-cur
+                style={{
+                  position: "relative",
+                  overflow: "hidden",
+                  background: "rgba(240,236,227,0.015)",
+                  border: `1px solid ${hovered || isOpening ? "var(--gold)" : "rgba(240,236,227,0.22)"}`,
+                  color: hovered || isOpening ? "#0d0c0a" : "var(--ink)",
+                  fontFamily: "var(--mono)",
+                  fontSize: "0.68rem",
+                  fontWeight: 500,
+                  letterSpacing: "0.28em",
+                  textTransform: "uppercase",
+                  padding: "1.05rem 3.2rem",
+                  borderRadius: 999,
+                  cursor: "pointer",
+                  boxShadow: hovered
+                    ? "0 10px 32px rgba(201,168,76,0.2)"
+                    : "0 4px 18px rgba(0,0,0,0.25)",
+                  transition: "color 0.32s ease, border-color 0.32s ease, box-shadow 0.32s ease",
+                }}
+              >
+                {/* Liquid Gold Radial Flood from exact cursor entry/exit point */}
+                <motion.span
+                  aria-hidden="true"
+                  initial={false}
+                  animate={{ scale: hovered || isOpening ? 1 : 0 }}
+                  transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
+                  style={{
+                    position: "absolute",
+                    left: fillOrigin.x,
+                    top: fillOrigin.y,
+                    width: 380,
+                    height: 380,
+                    marginLeft: -190,
+                    marginTop: -190,
+                    borderRadius: "50%",
+                    background:
+                      "linear-gradient(135deg, #dfc06d 0%, #c9a84c 55%, #b38f36 100%)",
+                    pointerEvents: "none",
+                    zIndex: 0,
+                  }}
+                />
+
+                <motion.span
+                  style={{
+                    position: "relative",
+                    zIndex: 1,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 10,
+                    x: labelParallaxX,
+                    y: labelParallaxY,
+                  }}
+                >
+                  <span>View Portfolio</span>
+                </motion.span>
+              </motion.button>
+            </motion.div>
+          </motion.div>
+        </motion.div>
       </motion.div>
-    </motion.div>
+
+      {/* Unmasked Luminous Gold Shockwave Ring Riding the Expanding Iris Portal Edge */}
+      {isOpening && (
+        <>
+          <motion.div
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              left: ringOrigin.x,
+              top: ringOrigin.y,
+              width: ringDiameter,
+              height: ringDiameter,
+              transform: "translate(-50%, -50%)",
+              borderRadius: "50%",
+              border: "1px solid rgba(201,168,76,0.7)",
+              boxShadow: "0 0 36px rgba(201,168,76,0.22), inset 0 0 24px rgba(201,168,76,0.12)",
+              opacity: ringOpacity,
+              pointerEvents: "none",
+            }}
+          />
+          <motion.div
+            aria-hidden="true"
+            initial={{ width: 20, height: 20, opacity: 0.7 }}
+            animate={{ width: 520, height: 520, opacity: 0 }}
+            transition={{ duration: 0.72, ease: [0.16, 1, 0.3, 1] }}
+            style={{
+              position: "absolute",
+              left: ringOrigin.x,
+              top: ringOrigin.y,
+              transform: "translate(-50%, -50%)",
+              borderRadius: "50%",
+              border: "1px solid rgba(201,168,76,0.4)",
+              pointerEvents: "none",
+            }}
+          />
+        </>
+      )}
+    </div>
   );
 }
 
-
-
-
-
-
 export default function App() {
   const isMobile = useMobile();
-  const isBot = typeof navigator !== "undefined" && /Lighthouse|Googlebot|Chrome-Lighthouse|PTST|PageSpeed/i.test(navigator.userAgent);
-  const [intro, setIntro] = useState(!isBot); // show signature intro unless bot
+  const isBot =
+    typeof navigator !== "undefined" &&
+    /Lighthouse|Googlebot|Chrome-Lighthouse|PTST|PageSpeed/i.test(navigator.userAgent);
+  const [introPhase, setIntroPhase] = useState(isBot ? "done" : "active");
 
   const reducedMotion = useReducedMotion();
+  const heroActive = introPhase !== "active";
+
+  // Lock background scroll while preloader is covering the screen
+  useEffect(() => {
+    if (introPhase !== "active") return;
+    const html = document.documentElement;
+    const prevOverflow = html.style.overflow;
+    html.style.overflow = "hidden";
+    window.scrollTo(0, 0);
+    return () => {
+      html.style.overflow = prevOverflow;
+    };
+  }, [introPhase]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -3060,29 +3675,29 @@ export default function App() {
         <style>{G}</style>
         {/* Cursor rendered globally so it shows on the intro screen too */}
         {!isMobile && !reducedMotion && <Cursor />}
-        <AnimatePresence mode="wait">
-          {intro ? (
-            <SignatureIntro key="intro" onEnter={() => setIntro(false)} />
-          ) : (
-            <motion.div key="content" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }}>
-              <PageHead />
-              <RouterSync />
-              <Nav />
-              <FlowContours />
-              <main style={{ position: "relative", zIndex: 1 }}>
-                <Hero />
-                <About />
-                <SkillStrip />
-                <Work />
-                <Skills />
-                <Hackathons />
-                <Activities />
-                <Credentials />
-                <Contact />
-              </main>
-            </motion.div>
-          )}
-        </AnimatePresence>
+
+        <PageHead />
+        {heroActive && <RouterSync />}
+        <Nav />
+        <FlowContours />
+        <main style={{ position: "relative", zIndex: 1 }}>
+          <Hero active={heroActive} />
+          <About />
+          <SkillStrip />
+          <Work />
+          <Skills />
+          <Hackathons />
+          <Activities />
+          <Credentials />
+          <Contact />
+        </main>
+
+        {introPhase !== "done" && (
+          <SignatureIntro
+            onOpenStart={() => setIntroPhase("opening")}
+            onOpenComplete={() => setIntroPhase("done")}
+          />
+        )}
       </div>
     </MotionConfig>
   );
