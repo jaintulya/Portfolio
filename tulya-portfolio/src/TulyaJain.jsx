@@ -1,8 +1,10 @@
+import GoldButton from "./GoldButton";
+import MobileSkills from "./MobileSkills";
 import Background from "./Background";
 import FlowContours from "./FlowContours";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useLocation, useNavigate, NavLink, Link } from "react-router-dom";
-import { motion, AnimatePresence, useInView, MotionConfig, useReducedMotion, useScroll, useTransform, useMotionValue, useSpring, animate } from "framer-motion";
+import { motion, AnimatePresence, useInView, MotionConfig, useReducedMotion, useScroll, useTransform, useMotionValue, animate } from "framer-motion";
 import { Helmet } from "react-helmet";
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
@@ -25,7 +27,7 @@ const D = {
   location: "Ahmedabad, India",
   bio: (
     <>
-      I'm a <span className="hl">Computer Engineering</span> student and a <span className="hl">full-stack developer</span>. I use React for the web and <span className="hl">React Native</span> for mobile apps. I work on everything from the screens you see to the code and databases behind them. I enjoy making everyday tasks like tracking attendance or sending invoices easier.
+      I'm a <span className="hl">Computer Engineering</span> student and a <span className="hl">full-stack developer</span>. I build for the web with <span className="hl">React and Next.js</span> and for mobile with <span className="hl">React Native</span>. I love the small decisions that shape how an app feels, like where a button sits under your thumb or how quickly a menu opens.
     </>
   ),
   email: "tulya.jain.cg@gmail.com",
@@ -455,7 +457,7 @@ const G = `
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 html{background:#0d0c0a;}
 section[data-label]:not(#home){scroll-margin-top:58px;}
-body{background:#0d0c0a;color:#f0ece3;overflow-x:hidden;}
+body{background:#0d0c0a;color:#f0ece3;overflow-x:hidden;font-family:var(--serif);}
 :root{
   --bg:#0d0c0a; --bg2:#161410; --bg3:#1e1b16;
   --ink:#f0ece3; --ink2:#a09880; --ink3:#8c826c;
@@ -472,7 +474,7 @@ a, button {
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 a:focus-visible, button:focus-visible {outline: 2px solid var(--gold);outline-offset: 4px;}
-a:hover, button:hover {
+a:not(.gold-button):hover, button:not(.gold-button):hover {
   opacity: 0.9;
   transform: translateY(-2px) scale(1.02);
 }
@@ -508,7 +510,7 @@ h1, h2, h3, h4, h5, h6 { font-weight: 300; }
   .marquee-inner,.skill-track{animation:none!important;}
   .marquee-strip,.skill-row{overflow-x:auto!important;}
   a,button{transition:none!important;cursor:auto!important;}
-  a:hover,button:hover{transform:none;}
+  a:not(.gold-button):hover,button:not(.gold-button):hover{transform:none;}
 }
 @keyframes scroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
 `;
@@ -692,53 +694,52 @@ function Nav() {
               {NAVS.map(n => {
                 const path = n === "Home" ? "/" : `/${n.toLowerCase()}`;
                 return (
-                  <NavLink key={n} to={path} end={n === "Home"} data-cur
+                  <GoldButton as={NavLink} key={n} to={path} end={n === "Home"} data-cur
                     style={({ isActive }) => navItemStyle(isActive)}>
                     {n}
-                  </NavLink>
+                  </GoldButton>
                 );
               })}
             </div>
-            <a href="https://drive.google.com/file/d/1m71b0KgRAl64M0ePunAcATVhIvV0sF9k/view?usp=sharing" target="_blank" rel="noreferrer" data-cur
-              style={{ fontFamily: "var(--mono)", fontSize: "0.65rem", letterSpacing: "0.1em", color: "var(--gold)", textDecoration: "none", border: "1px solid var(--gold2)", padding: "6px 16px", borderRadius: 4, transition: "all 0.25s" }}
-              onMouseEnter={e => { e.currentTarget.style.background = "rgba(201,168,76,0.1)"; }}
-              onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}>
+            <GoldButton as="a" href="https://drive.google.com/file/d/1m71b0KgRAl64M0ePunAcATVhIvV0sF9k/view?usp=sharing" target="_blank" rel="noreferrer" data-cur
+              style={{ fontFamily: "var(--mono)", fontSize: "0.65rem", letterSpacing: "0.1em", color: "var(--gold)", textDecoration: "none", border: "1px solid var(--gold2)", padding: "6px 16px", borderRadius: 4, transition: "all 0.25s" }}>
               Resume
-            </a>
+            </GoldButton>
           </>
         ) : (
-          <button data-cur aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}
-            style={{ background: "none", border: "none", padding: 8, display: "flex", flexDirection: "column", gap: 5 }}>
-            <motion.div animate={{ rotate: menuOpen ? 45 : 0, y: menuOpen ? 6 : 0 }} style={{ width: 22, height: 1, background: "var(--ink)" }} />
-            <motion.div animate={{ opacity: menuOpen ? 0 : 1 }} style={{ width: 22, height: 1, background: "var(--ink)" }} />
-            <motion.div animate={{ rotate: menuOpen ? -45 : 0, y: menuOpen ? -6 : 0 }} style={{ width: 22, height: 1, background: "var(--ink)" }} />
-          </button>
+          <GoldButton data-cur aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}
+            style={{ background: "none", color: "var(--ink)", border: "none", padding: 8, display: "flex", flexDirection: "column", gap: 5 }}>
+            <motion.span animate={{ rotate: menuOpen ? 45 : 0, y: menuOpen ? 6 : 0 }} style={{ width: 22, height: 1, background: "currentColor" }} />
+            <motion.span animate={{ opacity: menuOpen ? 0 : 1 }} style={{ width: 22, height: 1, background: "currentColor" }} />
+            <motion.span animate={{ rotate: menuOpen ? -45 : 0, y: menuOpen ? -6 : 0 }} style={{ width: 22, height: 1, background: "currentColor" }} />
+          </GoldButton>
         )}
       </motion.nav>
 
       <AnimatePresence>
         {isMobile && menuOpen && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            style={{ position: "fixed", inset: 0, zIndex: 999, background: "var(--bg)", display: "flex", flexDirection: "column", justifyContent: "center", padding: "4rem 2rem", overflowY: "auto" }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+            data-lenis-prevent
+            style={{ position: "fixed", inset: 0, zIndex: 999, background: "var(--bg)", display: "flex", flexDirection: "column", padding: "4.5rem 2rem 1.5rem", overflowY: "auto", overscrollBehavior: "contain" }}>
+            <div className="mobile-links">
               {NAVS.map(n => {
                 const path = n === "Home" ? "/" : `/${n.toLowerCase()}`;
                 return (
-                  <NavLink key={n} to={path} end={n === "Home"} onClick={() => setMenuOpen(false)}
+                  <GoldButton as={NavLink} key={n} to={path} end={n === "Home"} onClick={() => setMenuOpen(false)}
                     style={({ isActive }) => ({
-                      fontFamily: "var(--serif)", fontSize: "clamp(2rem, 12vw, 4rem)", fontWeight: 300,
+                    fontFamily: "var(--serif)", fontSize: "clamp(1.65rem, min(12vw, 5.5svh), 4rem)", lineHeight: 1.15, fontWeight: 300,
                       color: isActive ? "var(--gold)" : "var(--ink)", textAlign: "left", background: "none", border: "none", textDecoration: "none"
                     })}>
                     {n}
-                  </NavLink>
+                  </GoldButton>
                 );
               })}
             </div>
-            <div style={{ marginTop: "auto", paddingTop: "3rem", borderTop: "1px solid var(--rule)" }}>
-              <a href="https://drive.google.com/file/d/1m71b0KgRAl64M0ePunAcATVhIvV0sF9k/view?usp=sharing" target="_blank" rel="noreferrer"
+            <div style={{ marginTop: "auto", paddingTop: "clamp(0.75rem, 3svh, 3rem)", borderTop: "1px solid var(--rule)" }}>
+              <GoldButton as="a" href="https://drive.google.com/file/d/1m71b0KgRAl64M0ePunAcATVhIvV0sF9k/view?usp=sharing" target="_blank" rel="noreferrer"
                 style={{ fontFamily: "var(--mono)", fontSize: "0.8rem", letterSpacing: "0.15em", color: "var(--gold)", textDecoration: "none", border: "1px solid var(--gold)", padding: "12px 24px", borderRadius: 4, display: "inline-block" }}>
                 VIEW RESUME
-              </a>
+              </GoldButton>
             </div>
           </motion.div>
         )}
@@ -861,7 +862,7 @@ function ProjectImage({ src, alt, live }) {
 }
 
 /* ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═  STACKING CARD WRAPPER ═ ═ ═  */
-function Card({ id, label, children, index }) {
+function Card({ id, label, children, index, compact = false }) {
   const ref = useRef(null);
 
   return (
@@ -870,7 +871,7 @@ function Card({ id, label, children, index }) {
         id={id} data-label={label}
         style={{
           position: "relative",
-          minHeight: "100vh",
+          minHeight: compact ? "auto" : "100vh",
           background: "transparent",
           borderRadius: "var(--card-r) var(--card-r) 0 0",
           border: "1px solid var(--rule)",
@@ -888,10 +889,10 @@ function Card({ id, label, children, index }) {
 
 /* ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═ ═  SECTION LABEL ═ ═ ═  */
 const SLabel = ({ n, text }) => (
-  <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: "3.5rem" }}>
-    <span style={{ fontFamily: "var(--mono)", fontSize: "0.95rem", color: "var(--gold)", letterSpacing: "0.22em", fontWeight: 400 }}>{n}</span>
-    <div style={{ height: 1.5, width: 48, background: "var(--gold)" }} />
-    <span style={{ fontFamily: "var(--mono)", fontSize: "0.95rem", letterSpacing: "0.45em", color: "var(--gold)", textTransform: "uppercase", fontWeight: 500 }}>{text}</span>
+  <div className="section-label">
+    <span>{n}</span>
+    <div />
+    <span>{text}</span>
   </div>
 );
 
@@ -906,21 +907,21 @@ function Hero({ active = true }) {
   const reducedMotion = useReducedMotion();
   const vis = active || reducedMotion;
 
-  const titleSize = "clamp(4.5rem, 15vw, 14rem)";
+  const titleSize = "min(clamp(4.25rem, 14vw, 13rem), 29svh)";
 
   return (
     <section
       id="home"
       data-label="Home"
       style={{
-        minHeight: "100vh",
+        minHeight: "100svh",
         display: "flex",
         flexDirection: "column",
         justifyContent: "center",
         alignItems: "center",
         position: "relative",
         background: "transparent",
-        padding: "80px 2rem 4rem",
+        padding: "clamp(62px, 11svh, 80px) 1rem clamp(1rem, 6svh, 4rem)",
         overflow: "hidden",
       }}
     >
@@ -934,6 +935,7 @@ function Hero({ active = true }) {
           style={{
             fontFamily: "var(--mono)",
             fontSize: "clamp(0.65rem, 1.2vw, 0.85rem)",
+            fontWeight: 300,
             fontSynthesis: "none",
             color: "var(--gold)",
             letterSpacing: "0.25em",
@@ -1033,7 +1035,7 @@ function Hero({ active = true }) {
           animate={vis ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
           transition={{ duration: 0.7, delay: 0.65, ease: [0.16, 1, 0.3, 1] }}
           style={{
-            marginTop: "2.1rem",
+            marginTop: "min(2.1rem, 6svh)",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
@@ -1045,6 +1047,7 @@ function Hero({ active = true }) {
               style={{
                 fontFamily: "var(--mono)",
                 fontSize: "0.72rem",
+                fontWeight: 300,
                 fontSynthesis: "none",
                 letterSpacing: "0.28em",
                 color: "var(--gold)",
@@ -1087,41 +1090,35 @@ function About() {
                 <span style={{ fontFamily: "var(--mono)", fontSize: "0.65rem", letterSpacing: "0.18em", color: "#22c55e", textTransform: "uppercase" }}>Available for work</span>
               </div>
 
-              <Link to="/work" data-cur
-                style={{ fontFamily: "var(--mono)", fontSize: "0.6rem", letterSpacing: "0.15em", color: "var(--ink)", background: "none", border: "1px solid var(--rule)", padding: "0 22px", borderRadius: 6, textTransform: "uppercase", height: 42, display: "flex", alignItems: "center", transition: "all 0.3s", textDecoration: "none" }}
-                onMouseEnter={e => { e.currentTarget.style.background = "var(--gold)"; e.currentTarget.style.color = "var(--bg)"; e.currentTarget.style.borderColor = "var(--gold)"; }}
-                onMouseLeave={e => { e.currentTarget.style.background = "none"; e.currentTarget.style.color = "var(--ink)"; e.currentTarget.style.borderColor = "var(--rule)"; }}>
+              <GoldButton as={Link} to="/work" data-cur
+                style={{ fontFamily: "var(--mono)", fontSize: "0.6rem", letterSpacing: "0.15em", color: "var(--ink)", background: "none", border: "1px solid var(--rule)", padding: "0 22px", borderRadius: 6, textTransform: "uppercase", height: 42, display: "flex", alignItems: "center", transition: "all 0.3s", textDecoration: "none" }}>
                 View Work
-              </Link>
+              </GoldButton>
 
-              <a href="https://drive.google.com/file/d/1m71b0KgRAl64M0ePunAcATVhIvV0sF9k/view?usp=sharing" target="_blank" rel="noreferrer" data-cur
-                style={{ fontFamily: "var(--mono)", fontSize: "0.6rem", letterSpacing: "0.15em", color: "var(--gold)", background: "none", border: "1px solid var(--gold2)", padding: "0 22px", borderRadius: 6, textTransform: "uppercase", textDecoration: "none", height: 42, display: "flex", alignItems: "center", transition: "all 0.3s" }}
-                onMouseEnter={e => { e.currentTarget.style.background = "var(--gold)"; e.currentTarget.style.color = "var(--bg)"; }}
-                onMouseLeave={e => { e.currentTarget.style.background = "none"; e.currentTarget.style.color = "var(--gold)"; }}>
+              <GoldButton as="a" href="https://drive.google.com/file/d/1m71b0KgRAl64M0ePunAcATVhIvV0sF9k/view?usp=sharing" target="_blank" rel="noreferrer" data-cur
+                style={{ fontFamily: "var(--mono)", fontSize: "0.6rem", letterSpacing: "0.15em", color: "var(--gold)", background: "none", border: "1px solid var(--gold2)", padding: "0 22px", borderRadius: 6, textTransform: "uppercase", textDecoration: "none", height: 42, display: "flex", alignItems: "center", transition: "all 0.3s" }}>
                 Resume
-              </a>
+              </GoldButton>
             </div>
 
             {/* Socials Layer (Secondary Actions) */}
             <div style={{ marginTop: "1rem", display: "flex", flexWrap: "wrap", gap: "1.2rem", paddingLeft: 4 }}>
               {D.socials.map(s => (
-                <a key={s.label} href={s.href} target="_blank" rel="noreferrer" data-cur
-                  style={{ fontFamily: "var(--mono)", fontSize: "0.6rem", letterSpacing: "0.12em", color: "var(--ink3)", textDecoration: "none", borderBottom: "1px solid var(--rule)", paddingBottom: 2, transition: "color 0.2s, border-color 0.2s" }}
-                  onMouseEnter={e => { e.currentTarget.style.color = "var(--gold)"; e.currentTarget.style.borderColor = "var(--gold)"; }}
-                  onMouseLeave={e => { e.currentTarget.style.color = "var(--ink3)"; e.currentTarget.style.borderColor = "var(--rule)"; }}>
+                <GoldButton as="a" key={s.label} href={s.href} target="_blank" rel="noreferrer" data-cur
+                  style={{ fontFamily: "var(--mono)", fontSize: "0.6rem", letterSpacing: "0.12em", color: "var(--ink3)", textDecoration: "none", borderBottom: "1px solid var(--rule)", paddingBottom: 2, transition: "color 0.2s, border-color 0.2s" }}>
                   {s.label} ↗
-                </a>
+                </GoldButton>
               ))}
             </div>
           </div>
 
           {/* Info */}
-          <div style={{ paddingTop: "0.5rem" }}>
+          <div style={{ paddingTop: "0.5rem", containerType: "inline-size" }}>
             <div style={{ maxWidth: 800 }}>
-              <h2 style={{ fontFamily: "var(--serif)", fontSize: "clamp(3.5rem,8.5vw,6.2rem)", fontWeight: 300, lineHeight: 0.95, letterSpacing: "-0.03em", color: "var(--gold)", marginBottom: "2.2rem" }}>
-                I design &amp; build<br /><em style={{ color: "var(--ink)" }}>web and mobile apps.</em>
+              <h2 style={{ fontFamily: "var(--serif)", fontSize: "clamp(2.5rem, 15cqi, 6.2rem)", fontWeight: 300, lineHeight: 0.98, letterSpacing: "-0.03em", color: "var(--gold)", marginBottom: "2.2rem", textWrap: "balance" }}>
+                I design &amp; build <em style={{ display: "block", color: "var(--ink)" }}>web and mobile&nbsp;apps.</em>
               </h2>
-              <p style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", lineHeight: 1.85, color: "var(--ink2)", fontWeight: 300, fontStyle: "italic", marginBottom: "3rem" }}>
+              <p style={{ fontFamily: "var(--serif)", fontSize: "clamp(1.15rem, 3vw, 1.25rem)", lineHeight: 1.7, color: "var(--ink2)", fontWeight: 300, fontStyle: "italic", marginBottom: "3rem" }}>
                 {D.bio}
               </p>
 
@@ -1133,7 +1130,7 @@ function About() {
                   { k: "Degree", v: "Computer Eng." },
                   { k: "Status", v: "Open to roles" },
                 ].map(({ k, v }, i) => (
-                  <div key={k} style={{ padding: "16px 0", borderTop: "1px solid var(--rule)", borderRight: i % 2 === 0 ? "1px solid var(--rule)" : "none", paddingRight: i % 2 === 0 ? 24 : 0, paddingLeft: i % 2 === 1 ? 24 : 0 }}>
+                  <div key={k} style={{ padding: "16px 0", borderTop: "1px solid var(--rule)", borderRight: i % 2 === 0 ? "1px solid var(--rule)" : "none", paddingRight: i % 2 === 0 ? "min(3vw, 24px)" : 0, paddingLeft: i % 2 === 1 ? "min(3vw, 24px)" : 0 }}>
                     <p style={{ fontFamily: "var(--mono)", fontSize: "0.65rem", letterSpacing: "0.2em", color: "var(--ink3)", textTransform: "uppercase", marginBottom: 6 }}>{k}</p>
                     <p style={{ fontFamily: "var(--mono)", fontSize: "0.8rem", color: "var(--ink2)" }}>{v}</p>
                   </div>
@@ -1177,17 +1174,15 @@ function VideoModal({ videoId, onClose }) {
         <motion.div initial={{ scale: 0.92, y: 30 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.92, y: 30 }}
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
           onClick={e => e.stopPropagation()}
-          style={{ width: "100%", maxWidth: 860, background: "var(--bg)", border: "1px solid var(--rule)", borderRadius: 8, overflow: "hidden" }}>
+          style={{ width: "100%", maxWidth: "min(860px, (100dvh - 6.5rem) * 16 / 9)", background: "var(--bg)", border: "1px solid var(--rule)", borderRadius: 8, overflow: "hidden" }}>
           <div style={{ display: "flex", justifyContent: "flex-end", padding: "10px 14px", borderBottom: "1px solid var(--rule)" }}>
-            <button data-cur onClick={onClose}
-              style={{ fontFamily: "var(--mono)", fontSize: "0.68rem", letterSpacing: "0.14em", color: "var(--ink3)", background: "none", border: "1px solid var(--rule)", padding: "4px 12px", borderRadius: 3, transition: "color 0.2s" }}
-              onMouseEnter={e => e.currentTarget.style.color = "var(--ink)"}
-              onMouseLeave={e => e.currentTarget.style.color = "var(--ink3)"}>
+            <GoldButton data-cur onClick={onClose}
+              style={{ fontFamily: "var(--mono)", fontSize: "0.68rem", letterSpacing: "0.14em", color: "var(--ink3)", background: "none", border: "1px solid var(--rule)", padding: "4px 12px", borderRadius: 3, transition: "color 0.2s" }}>
               Close ×
-            </button>
+            </GoldButton>
           </div>
           <div style={{ position: "relative", paddingBottom: "56.25%" }}>
-            <iframe
+            <iframe title="Project demo"
               src={`https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowFullScreen
@@ -1474,15 +1469,13 @@ function UIUXLab() {
                         display: "flex", alignItems: "center", justifyContent: "center", zIndex: 10
                       }}
                     >
-                       <button onClick={() => setActiveDesign(item)} data-cur
+                       <GoldButton onClick={() => setActiveDesign(item)} data-cur
                           style={{
                             fontFamily: "var(--mono)", fontSize: "0.65rem", letterSpacing: "0.15em", color: "var(--bg)", background: "var(--gold)", padding: "14px 28px", border: "none", borderRadius: 40, textTransform: "uppercase", transition: "all 0.3s"
                           }}
-                          onMouseEnter={e => { e.currentTarget.style.transform = "scale(1.05)"; e.currentTarget.style.boxShadow = "0 8px 20px rgba(201,168,76,0.3)"; }}
-                          onMouseLeave={e => { e.currentTarget.style.transform = "scale(1)"; e.currentTarget.style.boxShadow = "none"; }}
                        >
                           Full Design
-                       </button>
+                       </GoldButton>
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -1519,12 +1512,10 @@ function UIUXLab() {
               {/* Right: Info */}
               <div style={{ flex: "1 1 40%", padding: "2.5rem", display: "flex", flexDirection: "column", height: "100%", overflowY: "auto" }}>
                 <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "1rem" }}>
-                  <button data-cur onClick={() => setActiveDesign(null)}
-                    style={{ fontFamily: "var(--mono)", fontSize: "0.68rem", letterSpacing: "0.14em", color: "var(--ink)", background: "rgba(240,236,227,0.06)", border: "1px solid var(--rule)", padding: "8px 16px", borderRadius: 4, transition: "background 0.2s" }}
-                    onMouseEnter={e => e.currentTarget.style.background = "rgba(240,236,227,0.1)"}
-                    onMouseLeave={e => e.currentTarget.style.background = "rgba(240,236,227,0.06)"}>
+                  <GoldButton data-cur onClick={() => setActiveDesign(null)}
+                    style={{ fontFamily: "var(--mono)", fontSize: "0.68rem", letterSpacing: "0.14em", color: "var(--ink)", background: "rgba(240,236,227,0.06)", border: "1px solid var(--rule)", padding: "8px 16px", borderRadius: 4, transition: "background 0.2s" }}>
                     Close ×
-                  </button>
+                  </GoldButton>
                 </div>
 
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "1.5rem" }}>
@@ -1539,13 +1530,11 @@ function UIUXLab() {
                 <p style={{ fontFamily: "var(--mono)", fontSize: "0.85rem", color: "var(--ink2)", lineHeight: 1.6, marginBottom: "2rem" }}>{activeDesign.desc}</p>
 
                 <div style={{ marginTop: "auto", paddingTop: "2rem" }}>
-                  <a href={activeDesign.link} target="_blank" rel="noreferrer" data-cur
+                  <GoldButton as="a" href={activeDesign.link} target="_blank" rel="noreferrer" data-cur
                      style={{ display: "inline-flex", width: "100%", justifyContent: "center", fontFamily: "var(--mono)", fontSize: "0.75rem", letterSpacing: "0.15em", color: "var(--bg)", background: "var(--gold)", padding: "16px 24px", border: "none", borderRadius: 4, textTransform: "uppercase", transition: "all 0.3s", textDecoration: "none" }}
-                     onMouseEnter={e => e.currentTarget.style.background = "#e0b84e"}
-                     onMouseLeave={e => e.currentTarget.style.background = "var(--gold)"}
                   >
                     {activeDesign.tags.includes("Prototype") ? "View Prototype →" : "View Figma →"}
-                  </a>
+                  </GoldButton>
                 </div>
               </div>
             </motion.div>
@@ -1693,7 +1682,18 @@ function SkillMarquee({ items, direction = "left", speed = 35 }) {
 }
 
 function Skills() {
+  const isMobile = useMobile();
   const directions = ["left", "right", "left"];
+
+  if (isMobile) {
+    return (
+      <Card id="skills" label="Skills" index={2} compact>
+        <MobileSkills groups={D.skills}>
+          <SLabel n="03" text="Skills" />
+        </MobileSkills>
+      </Card>
+    );
+  }
 
   return (
     <Card id="skills" label="Skills" index={2}>
@@ -1701,7 +1701,7 @@ function Skills() {
         padding: "clamp(4rem,10vw,8rem) 0",
         display: "flex",
         flexDirection: "column",
-        gap: "clamp(4rem, 8vw, 7rem)"
+        gap: "clamp(2.5rem, 8vw, 7rem)"
       }}>
         <div style={{ padding: "0 clamp(1.5rem,6vw,5rem)" }}>
           <SLabel n="03" text="Skills" />
@@ -1774,11 +1774,11 @@ function Hackathons() {
   const footerY = useTransform(footerProgress, [0, 1], [20, 0]);
 
   return (
-    <Card id="hackathons" label="Hackathons" index={3}>
-      <div style={{ padding: "clamp(2rem,5vw,4rem) clamp(1.5rem,6vw,5rem)", minHeight: "100vh" }}>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: "4rem" }}>
+    <Card id="hackathons" label="Hackathons" index={3} compact={isMobile}>
+      <div style={{ padding: "clamp(2rem,5vw,4rem) clamp(1.5rem,6vw,5rem)", minHeight: isMobile ? "auto" : "100vh" }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: "clamp(2rem, 6vw, 4rem)" }}>
           <SLabel n="04" text="Hackathon Challenge Board" />
-          <span style={{ fontFamily: "var(--mono)", fontSize: "0.7rem", letterSpacing: "0.4em", color: "var(--ink3)", textTransform: "uppercase", marginTop: "-2.5rem", marginBottom: "2rem" }}>Innovation • Code • Challenges</span>
+          <span style={{ fontFamily: "var(--mono)", fontSize: "0.7rem", letterSpacing: "clamp(0.08em, 0.4vw, 0.4em)", color: "var(--ink3)", textTransform: "uppercase", textAlign: "center", marginTop: "1rem" }}>Innovation • Code • Challenges</span>
         </div>
 
         <div
@@ -1788,7 +1788,7 @@ function Hackathons() {
             width: "100%",
             display: "flex",
             flexDirection: "column",
-            gap: isMobile ? "2.6rem" : "3.6rem",
+            gap: isMobile ? 0 : "3.6rem",
             maxWidth: isMobile ? "100%" : 1100,
             margin: "0 auto",
           }}
@@ -1819,18 +1819,20 @@ function Hackathons() {
             </div>
           )}
 
-          {D.hackathons.map((hack, i) => (
-            <ChallengeCard key={i} hack={hack} index={i} isMobile={isMobile} />
+          {D.hackathons.map((hack, i) => isMobile ? (
+            <ChallengeRow key={hack.name} hack={hack} />
+          ) : (
+            <ChallengeCard key={hack.name} hack={hack} index={i} />
           ))}
         </div>
 
         <div ref={footerRef}>
           <motion.p
             style={{
-              opacity: reducedMotion ? 1 : footerOpacity,
-              y: reducedMotion ? 0 : footerY,
+              opacity: isMobile || reducedMotion ? 1 : footerOpacity,
+              y: isMobile || reducedMotion ? 0 : footerY,
               textAlign: "center",
-              marginTop: "4rem",
+              marginTop: isMobile ? "1.5rem" : "4rem",
               fontFamily: "var(--serif)",
               fontSize: "1.2rem",
               fontStyle: "italic",
@@ -1845,8 +1847,50 @@ function Hackathons() {
   );
 }
 
-function ChallengeCard({ hack, index, isMobile }) {
-  const [hover, setHover] = useState(false);
+function ChallengeTags({ hack }) {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
+      {hack.tags.map(tag => (
+        <span key={tag} style={{
+          fontFamily: "var(--mono)",
+          fontSize: "0.52rem",
+          letterSpacing: "0.08em",
+          color: "var(--gold)",
+          background: "rgba(201,168,76,0.08)",
+          border: "1px solid rgba(201,168,76,0.2)",
+          padding: "3px 8px",
+          borderRadius: 4,
+          textTransform: "uppercase"
+        }}>{tag}</span>
+      ))}
+    </div>
+  );
+}
+
+function ChallengeRow({ hack }) {
+  const [showModal, setShowModal] = useState(false);
+
+  return (
+    <details className="challenge-row" name="hackathon">
+      <summary>
+        <span>{hack.name}</span>
+        <small>{hack.year}</small>
+      </summary>
+      <div className="challenge-info">
+        <p>{hack.issuer}</p>
+        <p>{hack.desc}</p>
+        <ChallengeTags hack={hack} />
+        <GoldButton type="button" onClick={() => setShowModal(true)}>
+          <img loading="lazy" src={hack.imgs?.[0] || hack.img} alt="" />
+          View credential <span aria-hidden="true">↗</span>
+        </GoldButton>
+      </div>
+      {showModal && <ChallengeModal hack={hack} onClose={() => setShowModal(false)} />}
+    </details>
+  );
+}
+
+function ChallengeCard({ hack, index }) {
   const [showModal, setShowModal] = useState(false);
   const [imgHover, setImgHover] = useState(false);
   const cardRef = useRef(null);
@@ -1861,12 +1905,12 @@ function ChallengeCard({ hack, index, isMobile }) {
   });
 
   const side = index % 2 === 0 ? 1 : -1;
-  const slideDist = isMobile ? 34 : 78;
+  const slideDist = 78;
 
   const cardOpacity = useTransform(scrollYProgress, [0, 0.1, 0.19, 0.81, 0.9, 1], [0.06, 0.72, 1, 1, 0.72, 0.06]);
   const cardScale = useTransform(scrollYProgress, [0, 0.19, 0.81, 1], [0.92, 1, 1, 0.93]);
   const cardY = useTransform(scrollYProgress, [0, 0.19, 0.81, 1], [46, 0, 0, -46]);
-  const cardRotateX = useTransform(scrollYProgress, [0, 0.19, 0.81, 1], [isMobile ? 4 : 7, 0, 0, isMobile ? -4 : -7]);
+  const cardRotateX = useTransform(scrollYProgress, [0, 0.19, 0.81, 1], [7, 0, 0, -7]);
 
   const imgX = useTransform(scrollYProgress, [0, 0.2, 0.8, 1], [-side * slideDist, 0, 0, side * (slideDist * 0.55)]);
   const imgParallaxY = useTransform(scrollYProgress, [0, 1], [-12, 12]);
@@ -1892,15 +1936,15 @@ function ChallengeCard({ hack, index, isMobile }) {
             rotateX: reducedMotion ? 0 : cardRotateX,
             position: "relative",
             display: "grid",
-            gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
-            gap: isMobile ? "1.4rem" : "3rem",
+            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+            gap: "clamp(1.5rem, 3vw, 3rem)",
             alignItems: "center",
             background: "var(--bg3)",
             border: "1px solid var(--rule)",
             borderRadius: 12,
-            padding: isMobile ? "0" : "2rem",
+            padding: "2rem",
             overflow: "hidden",
-            minHeight: isMobile ? "auto" : 280,
+            minHeight: 280,
             willChange: "transform, opacity",
           }}
         >
@@ -1923,20 +1967,20 @@ function ChallengeCard({ hack, index, isMobile }) {
             />
           )}
 
-          {/* IMAGE CONTAINER - Left side (or top on mobile) */}
+          {/* IMAGE CONTAINER - Left side */}
           <motion.div
             style={{
               x: reducedMotion ? 0 : imgX,
               position: "relative",
-              borderRadius: isMobile ? "12px 12px 0 0" : 8,
+              borderRadius: 8,
               overflow: "hidden",
               cursor: "pointer",
-              aspectRatio: isMobile ? "16/10" : "4/3",
+              aspectRatio: "4/3",
               background: "var(--bg2)",
               willChange: "transform",
             }}
-            onMouseEnter={() => { setHover(true); setImgHover(true); }}
-            onMouseLeave={() => { setHover(false); setImgHover(false); }}
+            onMouseEnter={() => setImgHover(true)}
+            onMouseLeave={() => setImgHover(false)}
             onClick={() => setShowModal(true)}
           >
             <motion.div
@@ -1994,22 +2038,22 @@ function ChallengeCard({ hack, index, isMobile }) {
             </motion.div>
           </motion.div>
 
-          {/* CONTENT CONTAINER - Right side (or bottom on mobile) */}
+          {/* CONTENT CONTAINER - Right side */}
           <motion.div
             style={{
               x: reducedMotion ? 0 : contentX,
               opacity: reducedMotion ? 1 : contentOpacity,
               display: "flex",
               flexDirection: "column",
-              gap: isMobile ? "0.8rem" : "1rem",
-              padding: isMobile ? "0 1.15rem 1.25rem" : "0",
+              gap: "1rem",
+              padding: "0",
               willChange: "transform, opacity",
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem" }}>
               <h3 style={{
                 fontFamily: "var(--serif)",
-                fontSize: isMobile ? "1.3rem" : "1.5rem",
+                fontSize: "1.5rem",
                 fontWeight: 400,
                 color: "var(--gold)",
                 lineHeight: 1.1
@@ -2037,42 +2081,26 @@ function ChallengeCard({ hack, index, isMobile }) {
             <p style={{
               fontFamily: "var(--serif)",
               fontStyle: "italic",
-              fontSize: isMobile ? "0.85rem" : "0.9rem",
+              fontSize: "0.9rem",
               lineHeight: 1.6,
               color: "var(--ink2)",
               fontWeight: 300,
             }}>{hack.desc}</p>
 
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
-              {hack.tags.map(tag => (
-                <span key={tag} style={{
-                  fontFamily: "var(--mono)",
-                  fontSize: "0.52rem",
-                  letterSpacing: "0.08em",
-                  color: "var(--gold)",
-                  background: "rgba(201,168,76,0.08)",
-                  border: "1px solid rgba(201,168,76,0.2)",
-                  padding: "3px 8px",
-                  borderRadius: 4,
-                  textTransform: "uppercase"
-                }}>{tag}</span>
-              ))}
-            </div>
+            <ChallengeTags hack={hack} />
 
-            <button
+            <GoldButton
               type="button"
               data-cur
-              onMouseEnter={() => setHover(true)}
-              onMouseLeave={() => setHover(false)}
               onClick={() => setShowModal(true)}
               style={{
-                marginTop: isMobile ? "0.5rem" : "0.8rem",
+                marginTop: "0.8rem",
                 alignSelf: "flex-start",
                 fontFamily: "var(--mono)",
                 fontSize: "0.65rem",
                 letterSpacing: "0.15em",
-                color: hover ? "var(--bg)" : "var(--ink)",
-                background: hover ? "var(--gold)" : "transparent",
+                color: "var(--ink)",
+                background: "transparent",
                 border: "1px solid var(--gold)",
                 padding: "10px 20px",
                 borderRadius: 4,
@@ -2083,21 +2111,21 @@ function ChallengeCard({ hack, index, isMobile }) {
               }}
             >
               View Credential →
-            </button>
+            </GoldButton>
           </motion.div>
         </motion.div>
       </div>
 
       <AnimatePresence>
         {showModal && (
-          <ChallengeModal hack={hack} isMobile={isMobile} onClose={() => setShowModal(false)} />
+          <ChallengeModal hack={hack} onClose={() => setShowModal(false)} />
         )}
       </AnimatePresence>
     </>
   );
 }
 
-function ChallengeModal({ hack, isMobile, onClose }) {
+function ChallengeModal({ hack, onClose }) {
   const [imgIndex] = useSlideshow(hack.imgs);
   useModalScrollLock(onClose);
 
@@ -2117,13 +2145,13 @@ function ChallengeModal({ hack, isMobile, onClose }) {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: "1.5rem"
+        padding: "clamp(0.75rem, 3vmin, 1.5rem)"
       }}>
       <motion.div 
         initial={{ scale: 0.92, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         style={{ 
-          width: "90%", 
+          width: "100%",
           maxWidth: 800, 
           background: "var(--bg)", 
           border: "1px solid var(--rule)", 
@@ -2132,7 +2160,7 @@ function ChallengeModal({ hack, isMobile, onClose }) {
         }}
       >
         <div style={{ display: "flex", justifyContent: "flex-end", padding: "10px 14px", borderBottom: "1px solid var(--rule)" }}>
-          <button data-cur onClick={onClose}
+          <GoldButton data-cur onClick={onClose}
             style={{ 
               fontFamily: "var(--mono)", 
               fontSize: "0.68rem", 
@@ -2144,13 +2172,11 @@ function ChallengeModal({ hack, isMobile, onClose }) {
               borderRadius: 3, 
               transition: "color 0.2s",
               cursor: "pointer"
-            }}
-            onMouseEnter={e => e.currentTarget.style.color = "var(--ink)"}
-            onMouseLeave={e => e.currentTarget.style.color = "var(--ink3)"}>
+            }}>
             Close ×
-          </button>
+          </GoldButton>
         </div>
-        <div style={{ padding: isMobile ? "1rem" : "2rem", display: "flex", justifyContent: "center", background: "var(--bg2)" }}>
+        <div style={{ padding: "clamp(0.75rem, 4vmin, 2rem)", display: "flex", justifyContent: "center", background: "var(--bg2)" }}>
           <AnimatedImage
             key={imgIndex}
             initial={{ opacity: 0 }}
@@ -2159,7 +2185,7 @@ function ChallengeModal({ hack, isMobile, onClose }) {
             alt={hack.name}
             style={{
               maxWidth: "100%",
-              maxHeight: "70vh",
+              maxHeight: "min(70dvh, 100dvh - 10.5rem)",
               objectFit: "contain",
               borderRadius: 4,
               boxShadow: "0 20px 40px rgba(0,0,0,0.4)"
@@ -2307,10 +2333,11 @@ function CountUp({ value, duration = 1.1, size }) {
   useEffect(() => {
     if (!inView || typeof value !== "number") return;
     let raf;
-    const t0 = performance.now();
+    let t0;
     const tick = t => {
+      t0 ??= t;
       const p = Math.min(1, (t - t0) / (duration * 1000));
-      const eased = 1 - Math.pow(2, -10 * p);
+      const eased = p === 1 ? 1 : 1 - Math.pow(2, -10 * p);
       setDisplay(Math.round(value * eased));
       if (p < 1) raf = requestAnimationFrame(tick);
     };
@@ -2340,7 +2367,7 @@ function MiniStat({ value, label, delay = 0 }) {
   );
 }
 
-function SolvedRing({ solved, total }) {
+function SolvedRing({ solved, total, isMobile }) {
   const pct = total > 0 ? Math.min(1, solved / total) : 0;
   const R = 66, C = 2 * Math.PI * R;
   return (
@@ -2349,9 +2376,9 @@ function SolvedRing({ solved, total }) {
       whileInView={{ opacity: 1, scale: 1 }}
       viewport={{ once: true, amount: 0.5 }}
       transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-      style={{ position: "relative", width: 176, height: 176, flexShrink: 0, alignSelf: "center" }}
+      style={{ position: "relative", width: isMobile ? "clamp(94px, 28vw, 128px)" : 176, aspectRatio: "1", flexShrink: 0, alignSelf: "center" }}
     >
-      <svg width="176" height="176" viewBox="0 0 176 176">
+      <svg width="100%" height="100%" viewBox={isMobile ? "16 16 144 144" : "0 0 176 176"}>
         <circle cx="88" cy="88" r={R} fill="none" stroke="rgba(240,236,227,0.06)" strokeWidth="2" />
         <motion.circle
           cx="88" cy="88" r={R} fill="none"
@@ -2365,9 +2392,9 @@ function SolvedRing({ solved, total }) {
         />
       </svg>
       <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-        <div>
-          <CountUp value={solved} size="1.7rem" />
-          {total > 0 && <span style={{ fontFamily: "var(--mono)", fontSize: "0.85rem", color: "var(--ink3)" }}> / {total}</span>}
+        <div style={{ textAlign: "center" }}>
+          <CountUp value={solved} size={isMobile ? "1.45rem" : "1.7rem"} />
+          {total > 0 && <span style={{ fontFamily: "var(--mono)", fontSize: isMobile ? "0.6rem" : "0.85rem", display: isMobile ? "block" : "inline", textAlign: "center", color: "var(--ink3)" }}> / {total}</span>}
         </div>
         <span style={{ fontFamily: "var(--mono)", fontSize: "0.5rem", letterSpacing: "0.28em", color: "var(--ink3)", marginTop: 4, textTransform: "uppercase" }}>Solved</span>
       </div>
@@ -2403,7 +2430,7 @@ function DiffBar({ name, value, total, delay = 0 }) {
 }
 
 function LcHeatmap({ data, isMobile }) {
-  const cell = isMobile ? 12 : 15;
+  const cell = isMobile ? 9 : 15;
   const gap = 4;
 
   const weeks = useMemo(() => {
@@ -2439,7 +2466,7 @@ function LcHeatmap({ data, isMobile }) {
 
   return (
     <div style={{ width: "100%" }}>
-      <div style={{ overflowX: "auto", paddingBottom: 4 }}>
+      <div className="lc-grid" style={{ overflowX: "auto", paddingBottom: 4 }}>
         <div style={{ position: "relative", height: 14, marginBottom: 4, minWidth: weeks.length * (cell + gap) }}>
           {monthLabels.map(m => (
             <span key={m.i} style={{ position: "absolute", left: m.i * (cell + gap), fontFamily: "var(--mono)", fontSize: "0.5rem", letterSpacing: "0.1em", color: "var(--ink3)", textTransform: "uppercase" }}>{m.label}</span>
@@ -2473,7 +2500,7 @@ function LcHeatmap({ data, isMobile }) {
 }
 
 const ActivityCTA = ({ href, children }) => (
-  <motion.a
+  <GoldButton as={motion.a}
     href={href}
     target="_blank"
     rel="noreferrer"
@@ -2484,6 +2511,7 @@ const ActivityCTA = ({ href, children }) => (
     transition={{ delay: 0.25 }}
     style={{
       marginTop: "auto",
+      padding: "10px 12px", borderRadius: 4,
       display: "inline-flex",
       alignItems: "center",
       gap: "1.2rem",
@@ -2495,12 +2523,10 @@ const ActivityCTA = ({ href, children }) => (
       textTransform: "uppercase",
       transition: "color 0.3s, letter-spacing 0.3s",
     }}
-    onMouseEnter={e => { e.currentTarget.style.color = "var(--ink)"; e.currentTarget.style.letterSpacing = "0.26em"; }}
-    onMouseLeave={e => { e.currentTarget.style.color = "var(--gold)"; e.currentTarget.style.letterSpacing = "0.2em"; }}
   >
     {children}
-    <div style={{ height: 1, width: 24, background: "currentColor" }} />
-  </motion.a>
+    <span className="activity-line" style={{ height: 1, width: 24, background: "currentColor" }} />
+  </GoldButton>
 );
 
 function Activities() {
@@ -2553,7 +2579,7 @@ function Activities() {
           <p style={{
             fontFamily: "var(--mono)",
             fontSize: "0.75rem",
-            letterSpacing: "0.4em",
+            letterSpacing: "clamp(0.12em, 0.45vw, 0.4em)",
             color: "var(--ink3)",
             textTransform: "uppercase"
           }}>
@@ -2588,7 +2614,7 @@ function Activities() {
               whileInView={{ opacity: 1 }}
               viewport={{ once: true, amount: 0.3 }}
               transition={{ duration: 0.8, delay: 0.15 }}
-              style={{ overflowX: "auto", maxWidth: "100%", paddingBottom: 4, display: "flex", justifyContent: "center" }}
+              style={{ overflowX: "auto", maxWidth: "100%", paddingBottom: 4, display: "flex", justifyContent: "safe center" }}
             >
               <GitHubCalendar
                 username="jaintulya"
@@ -2632,23 +2658,23 @@ function Activities() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.15 }}
             transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-            style={panelStyle}
+            style={isMobile ? { ...panelStyle, padding: "1.1rem 1rem", gap: "1rem" } : panelStyle}
           >
-            <span style={ghostStyle}>SOLVE</span>
+            {!isMobile && <span style={ghostStyle}>SOLVE</span>}
 
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "1rem", flexWrap: "wrap" }}>
               <div>
                 <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.8rem", fontWeight: 400, color: "var(--ink)", marginBottom: "0.3rem" }}>LeetCode</h3>
                 <p style={{ fontFamily: "var(--mono)", fontSize: "0.58rem", letterSpacing: "0.2em", color: "var(--ink3)", textTransform: "uppercase" }}>Problem solving & DSA</p>
               </div>
-              <span style={{ fontFamily: "var(--mono)", fontSize: "0.55rem", letterSpacing: "0.2em", color: "var(--gold)", border: "1px solid rgba(201,168,76,0.2)", background: "rgba(201,168,76,0.08)", padding: "4px 10px", borderRadius: 4, textTransform: "uppercase" }}>
+              {!isMobile && <span style={{ fontFamily: "var(--mono)", fontSize: "0.55rem", letterSpacing: "0.2em", color: "var(--gold)", border: "1px solid rgba(201,168,76,0.2)", background: "rgba(201,168,76,0.08)", padding: "4px 10px", borderRadius: 4, textTransform: "uppercase" }}>
                 SOLVE · PRACTICE · GROW
-              </span>
+              </span>}
             </div>
 
-            <div style={{ display: "flex", gap: isMobile ? "1.5rem" : "3rem", alignItems: "center", flexWrap: "wrap", justifyContent: "center" }}>
-              <SolvedRing solved={lc ? lc.total : "—"} total={lc ? lc.totalQuestions : 0} />
-              <div style={{ display: "flex", flexDirection: "column", gap: "1.1rem", flex: "1 1 260px", minWidth: isMobile ? "100%" : 260 }}>
+            <div style={{ display: "flex", gap: isMobile ? "1rem" : "3rem", alignItems: "center", flexWrap: isMobile ? "nowrap" : "wrap", justifyContent: "center" }}>
+              <SolvedRing isMobile={isMobile} solved={lc ? lc.total : "—"} total={lc ? lc.totalQuestions : 0} />
+              <div style={{ display: "flex", flexDirection: "column", gap: isMobile ? "0.65rem" : "1.1rem", flex: "1 1 260px", minWidth: isMobile ? 0 : 260 }}>
                 <DiffBar name="Easy" value={lc ? lc.easy : "—"} total={lc ? lc.easyTotal : 0} delay={0.15} />
                 <DiffBar name="Medium" value={lc ? lc.medium : "—"} total={lc ? lc.mediumTotal : 0} delay={0.3} />
                 <DiffBar name="Hard" value={lc ? lc.hard : "—"} total={lc ? lc.hardTotal : 0} delay={0.45} />
@@ -2661,22 +2687,29 @@ function Activities() {
               viewport={{ once: true, amount: 0.3 }}
               transition={{ duration: 0.8, delay: 0.2 }}
             >
-              <LcHeatmap data={lc ? lc.calendar : null} isMobile={isMobile} />
-              <div style={{ display: "flex", justifyContent: "center", alignItems: "baseline", gap: isMobile ? "1.2rem" : "2.5rem", flexWrap: "wrap", marginTop: "1.4rem" }}>
-                <MiniStat value={lc && typeof lc.submissions === "number" ? lc.submissions : "—"} label="Submissions / year" delay={0.1} />
-                <div style={{ width: 1, height: 22, background: "var(--rule)" }} />
+              {isMobile ? (
+                <details className="lc-calendar" onToggle={event => {
+                  if (!event.currentTarget.open) return;
+                  const grid = event.currentTarget.querySelector(".lc-grid");
+                  if (grid) grid.scrollLeft = grid.scrollWidth;
+                }}>
+                  <summary>Submission calendar</summary>
+                  <LcHeatmap data={lc?.calendar} isMobile />
+                </details>
+              ) : (
+                <LcHeatmap data={lc?.calendar} />
+              )}
+              <div className="activity-stats" style={{ marginTop: isMobile ? "0.8rem" : "1.4rem" }}>
+                <MiniStat value={lc && typeof lc.submissions === "number" ? lc.submissions : "—"} label={isMobile ? "Yearly submissions" : "Submissions / year"} delay={0.1} />
                 <MiniStat value={lc && typeof lc.activeDays === "number" ? lc.activeDays : "—"} label="Active days" delay={0.18} />
-                <div style={{ width: 1, height: 22, background: "var(--rule)" }} />
                 <MiniStat value={lc && typeof lc.maxStreak === "number" ? lc.maxStreak : "—"} label="Max streak" delay={0.26} />
               </div>
             </motion.div>
 
             {(lc && (typeof lc.streak === "number" || typeof lc.rating === "number" || typeof lc.acceptance === "number")) && (
-              <div style={{ display: "flex", justifyContent: "center", alignItems: "baseline", gap: isMobile ? "1.2rem" : "2.5rem", flexWrap: "wrap", borderTop: "1px solid var(--rule)", paddingTop: "1.4rem" }}>
+              <div className="activity-stats" style={{ borderTop: "1px solid var(--rule)", paddingTop: isMobile ? "0.8rem" : "1.4rem" }}>
                 {typeof lc.streak === "number" && <MiniStat value={lc.streak} label="Current streak" delay={0.1} />}
-                {typeof lc.streak === "number" && (typeof lc.rating === "number" || typeof lc.acceptance === "number") && <div style={{ width: 1, height: 22, background: "var(--rule)" }} />}
                 {typeof lc.rating === "number" && <MiniStat value={lc.rating} label="Contest rating" delay={0.18} />}
-                {typeof lc.rating === "number" && typeof lc.acceptance === "number" && <div style={{ width: 1, height: 22, background: "var(--rule)" }} />}
                 {typeof lc.acceptance === "number" && <MiniStat value={`${Math.round(lc.acceptance)}%`} label="Acceptance" delay={0.26} />}
               </div>
             )}
@@ -2719,7 +2752,7 @@ function PillFilter({ cats, active, onSelect }) {
         {cats.map(c => {
           const isActive = active === c;
           return (
-            <button
+            <GoldButton
               key={c}
               onClick={() => onSelect(c)}
               data-cur
@@ -2730,7 +2763,7 @@ function PillFilter({ cats, active, onSelect }) {
                 fontSize: "0.7rem",
                 letterSpacing: "0.2em",
                 color: isActive ? "var(--bg)" : "var(--ink2)",
-                padding: "14px 28px",
+                padding: "14px clamp(9px, 5.5vw - 33px, 28px)",
                 borderRadius: 40,
                 textTransform: "uppercase",
                 transition: "all 0.3s cubic-bezier(0.16,1,0.3,1)",
@@ -2742,7 +2775,7 @@ function PillFilter({ cats, active, onSelect }) {
               }}
             >
               {c}
-            </button>
+            </GoldButton>
           );
         })}
       </div>
@@ -2792,7 +2825,7 @@ function Coverflow({ cats, active, onSelect }) {
           const isActive = offset === 0;
           const hidden = Math.abs(offset) > 2;
           return (
-            <motion.button
+            <GoldButton as={motion.button}
               key={c}
               onClick={() => { if (!dragMoved.current) onSelect(c); }}
               data-cur
@@ -2837,7 +2870,7 @@ function Coverflow({ cats, active, onSelect }) {
               }}
             >
               {c}
-            </motion.button>
+            </GoldButton>
           );
         })}
       </motion.div>
@@ -2879,13 +2912,6 @@ function Credentials() {
           from { transform: rotate(0deg); }
           to { transform: rotate(360deg); }
         }
-        .cred-bar-btn {
-          font-synthesis: none;
-        }
-        .cred-bar-btn:hover {
-          opacity: 1 !important;
-          transform: none !important;
-        }
       `}</style>
       <div style={{ padding: "clamp(2rem,5vw,4rem) clamp(1rem,5vw,4.5rem)", minHeight: "100vh", display: "flex", flexDirection: "column" }}>
         <SLabel n="06" text="Credentials" />
@@ -2916,10 +2942,9 @@ function Credentials() {
             {cats.map((c) => {
               const isActive = activeCat === c;
               return (
-                <button
+                <GoldButton
                   key={c}
                   type="button"
-                  className="cred-bar-btn"
                   onClick={() => setActiveCat(c)}
                   data-cur
                   style={{
@@ -2940,7 +2965,7 @@ function Credentials() {
                   }}
                 >
                   {c}
-                </button>
+                </GoldButton>
               );
             })}
 
@@ -2957,9 +2982,8 @@ function Credentials() {
             />
 
             {/* Aesthetic Auto-Orbit Toggle Button */}
-            <button
+            <GoldButton
               type="button"
-              className="cred-bar-btn"
               aria-pressed={autoOrbit}
               title={autoOrbit ? "Pause automatic 3D orbit" : "Resume automatic 3D orbit"}
               onClick={() => setAutoOrbit((v) => !v)}
@@ -3020,7 +3044,7 @@ function Credentials() {
                 )}
               </svg>
               <span>{isMobile ? "Auto" : "Auto Orbit"}</span>
-            </button>
+            </GoldButton>
           </div>
         </div>
 
@@ -3063,7 +3087,7 @@ function Contact() {
       <div style={{ padding: "clamp(2rem,5vw,4rem) clamp(1.5rem,6vw,5rem)", minHeight: "100vh" }}>
         <SLabel n="07" text="Contact" />
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: "3rem 4rem", alignItems: "start" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%, 260px),1fr))", gap: "3rem 4rem", alignItems: "start" }}>
           {/* Left — big text + links */}
           <div>
             <h2 style={{ fontFamily: "var(--serif)", fontSize: "clamp(3.2rem,8.5vw,7.4rem)", fontWeight: 300, lineHeight: 0.9, letterSpacing: "-0.04em", color: "var(--gold)", marginBottom: "2.2rem" }}>
@@ -3087,17 +3111,15 @@ function Contact() {
                     WhatsApp: "https://cdn.jsdelivr.net/npm/simple-icons@v13/icons/whatsapp.svg"
                   };
                   return (
-                    <a key={s.label} href={s.href} target="_blank" rel="noreferrer" data-cur title={s.label}
+                    <GoldButton className="social-button" as="a" key={s.label} href={s.href} target="_blank" rel="noreferrer" data-cur title={s.label}
                       style={{
                         width: 44, height: 44, borderRadius: "50%", border: "1px solid var(--rule)",
                         display: "flex", alignItems: "center", justifyContent: "center",
                         background: "rgba(240,236,227,0.03)", transition: "all 0.3s"
-                      }}
-                      onMouseEnter={e => { e.currentTarget.style.borderColor = "var(--gold)"; e.currentTarget.style.background = "rgba(201,168,76,0.08)"; }}
-                      onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--rule)"; e.currentTarget.style.background = "rgba(240,236,227,0.03)"; }}>
+                      }}>
                       <img src={icons[s.label] || s.icon} alt={s.label}
                         style={{ width: 20, height: 20, filter: "brightness(0) invert(1) sepia(100%) saturate(200%) hue-rotate(10deg) brightness(0.9)" }} />
-                    </a>
+                    </GoldButton>
                   );
                 })}
               </div>
@@ -3116,10 +3138,10 @@ function Contact() {
                   Message<br /><em>received.</em>
                 </h3>
                 <p style={{ fontFamily: "var(--serif)", fontStyle: "italic", fontSize: "1rem", color: "var(--ink2)", fontWeight: 300, marginBottom: "1.5rem" }}>I'll respond within 24 hours.</p>
-                <button data-cur onClick={() => setStatus("idle")}
+                <GoldButton data-cur onClick={() => setStatus("idle")}
                   style={{ fontFamily: "var(--mono)", fontSize: "0.65rem", letterSpacing: "0.12em", color: "var(--ink3)", background: "none", border: "none", borderBottom: "1px solid var(--rule)", paddingBottom: 1 }}>
                   Send another →
-                </button>
+                </GoldButton>
               </motion.div>
             ) : (
               <form onSubmit={send} style={{ display: "flex", flexDirection: "column", gap: "1.8rem" }}>
@@ -3137,11 +3159,11 @@ function Contact() {
                     onFocus={() => setFocus("message")} onBlur={() => setFocus(null)}
                     onChange={e => setForm(prev => ({ ...prev, message: e.target.value }))} />
                 </div>
-                <button type="submit" data-cur disabled={status === "sending"}
-                  style={{ display: "inline-flex", alignItems: "center", gap: 12, fontFamily: "var(--sans)", fontSize: "0.72rem", fontWeight: 900, letterSpacing: "0.14em", textTransform: "uppercase", color: status === "sending" ? "var(--ink3)" : "var(--ink)", background: "none", border: "none", transition: "color 0.2s" }}>
+                <GoldButton type="submit" data-cur disabled={status === "sending"}
+                  style={{ display: "inline-flex", padding: "12px 14px", borderRadius: 4, alignItems: "center", gap: 12, fontFamily: "var(--sans)", fontSize: "0.72rem", fontWeight: 900, letterSpacing: "0.14em", textTransform: "uppercase", color: status === "sending" ? "var(--ink3)" : "var(--ink)", background: "none", border: "none", transition: "color 0.2s" }}>
                   <span>{status === "sending" ? "Sending..." : "Send message"}</span>
-                  <div style={{ height: 1, width: 36, background: "currentColor" }} />
-                </button>
+                  <span style={{ height: 1, width: 36, background: "currentColor" }} />
+                </GoldButton>
                 {status === "error" && <p style={{ fontFamily: "var(--mono)", fontSize: "0.62rem", color: "#c0392b", letterSpacing: "0.1em" }}>Failed to send. Try again.</p>}
               </form>
             )}
@@ -3151,7 +3173,7 @@ function Contact() {
 
       {/* Footer inside last card */}
       <div style={{ padding: "2.5rem clamp(1.5rem,6vw,5rem)", borderTop: "1px solid var(--rule)", display: "flex", justifyContent: "center", alignItems: "center", flexWrap: "wrap", gap: "1rem" }}>
-        <span style={{ fontFamily: "var(--mono)", fontSize: "0.62rem", letterSpacing: "0.2em", color: "var(--ink3)", textTransform: "uppercase" }}>TULYA JAIN © {new Date().getFullYear()} — Built with Passion</span>
+        <span style={{ fontFamily: "var(--mono)", fontSize: "0.62rem", letterSpacing: "0.2em", color: "var(--ink3)", textTransform: "uppercase", textAlign: "center", textWrap: "balance", lineHeight: 1.7 }}>TULYA JAIN © {new Date().getFullYear()} — Built with Passion</span>
       </div>
     </Card>
   );
@@ -3260,21 +3282,11 @@ function RouterSync() {
 
 function SignatureIntro({ onOpenStart, onOpenComplete }) {
   const [finished, setFinished] = useState(false);
-  const [hovered, setHovered] = useState(false);
   const [isOpening, setIsOpening] = useState(false);
-  const [fillOrigin, setFillOrigin] = useState({ x: "50%", y: "50%" });
   const [ringOrigin, setRingOrigin] = useState({ x: 0, y: 0 });
 
   const btnRef = useRef(null);
   const reducedMotion = useReducedMotion();
-
-  // Magnetic pull springs for View Portfolio button
-  const magX = useMotionValue(0);
-  const magY = useMotionValue(0);
-  const smoothMagX = useSpring(magX, { stiffness: 220, damping: 18, mass: 0.6 });
-  const smoothMagY = useSpring(magY, { stiffness: 220, damping: 18, mass: 0.6 });
-  const labelParallaxX = useTransform(smoothMagX, (v) => v * 0.35);
-  const labelParallaxY = useTransform(smoothMagY, (v) => v * 0.35);
 
   // Expanding circular iris portal punched directly through the preloader veil from button coordinates
   const apertureR = useMotionValue(0);
@@ -3291,38 +3303,6 @@ function SignatureIntro({ onOpenStart, onOpenComplete }) {
 
   const ringDiameter = useTransform(apertureR, (r) => Math.max(0, r * 2));
   const ringOpacity = useTransform(apertureR, [0, 60, 900, 1800], [0, 0.85, 0.45, 0]);
-
-  const updateFillPoint = (e) => {
-    if (!btnRef.current) return;
-    const rect = btnRef.current.getBoundingClientRect();
-    setFillOrigin({
-      x: `${(e.clientX - rect.left).toFixed(1)}px`,
-      y: `${(e.clientY - rect.top).toFixed(1)}px`,
-    });
-  };
-
-  const handleBtnMouseEnter = (e) => {
-    setHovered(true);
-    updateFillPoint(e);
-  };
-
-  const handleBtnMouseMove = (e) => {
-    if (reducedMotion || isOpening || !btnRef.current) return;
-    const rect = btnRef.current.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    const dx = Math.max(-10, Math.min(10, (e.clientX - cx) * 0.22));
-    const dy = Math.max(-8, Math.min(8, (e.clientY - cy) * 0.28));
-    magX.set(dx);
-    magY.set(dy);
-  };
-
-  const handleBtnMouseLeave = (e) => {
-    setHovered(false);
-    updateFillPoint(e);
-    magX.set(0);
-    magY.set(0);
-  };
 
   const handleEnterClick = (e) => {
     if (isOpening) return;
@@ -3346,8 +3326,6 @@ function SignatureIntro({ onOpenStart, onOpenComplete }) {
     originY.set(cy);
     setRingOrigin({ x: cx, y: cy });
     setIsOpening(true);
-    magX.set(0);
-    magY.set(0);
 
     onOpenStart?.();
 
@@ -3392,16 +3370,6 @@ function SignatureIntro({ onOpenStart, onOpenComplete }) {
         overflow: "hidden",
       }}
     >
-      <style>{`
-        .intro-portal-btn {
-          font-synthesis: none;
-        }
-        .intro-portal-btn:hover {
-          opacity: 1 !important;
-          transform: none !important;
-        }
-      `}</style>
-
       {/* Masked Dark Preloader Veil (punched open radially from the clicked button!) */}
       <motion.div
         style={{
@@ -3502,106 +3470,25 @@ function SignatureIntro({ onOpenStart, onOpenComplete }) {
                 letterSpacing: "0.44em",
                 color: "var(--ink3)",
                 textTransform: "uppercase",
-                margin: "2rem 0 2.6rem",
+                margin: "min(2rem, 5svh) 0 min(2.6rem, 6svh)",
               }}
             >
               Full Stack Developer
             </motion.p>
 
-            {/* Magnetic + Liquid Gold Entry-Fill Button */}
-            <motion.div
-              variants={afterV}
-              style={{
-                position: "relative",
-                x: smoothMagX,
-                y: smoothMagY,
-              }}
-            >
-              {/* Subtle outer breathing halo on hover */}
-              <motion.div
-                aria-hidden="true"
-                animate={
-                  hovered && !isOpening
-                    ? { opacity: 1, scale: 1.045 }
-                    : { opacity: 0, scale: 0.96 }
-                }
-                transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            <motion.div variants={afterV}>
+              <GoldButton as={motion.button} ref={btnRef} type="button" data-cur
+                disabled={!finished && !reducedMotion} forceFill={isOpening}
+                whileTap={{ scale: 0.94 }} onClick={handleEnterClick}
                 style={{
-                  position: "absolute",
-                  inset: -6,
-                  borderRadius: 999,
-                  border: "1px solid rgba(201,168,76,0.28)",
-                  pointerEvents: "none",
-                }}
-              />
-
-              <motion.button
-                ref={btnRef}
-                type="button"
-                className="intro-portal-btn"
-                disabled={!finished && !reducedMotion}
-                whileTap={{ scale: 0.94 }}
-                onClick={handleEnterClick}
-                onMouseEnter={handleBtnMouseEnter}
-                onMouseMove={handleBtnMouseMove}
-                onMouseLeave={handleBtnMouseLeave}
-                data-cur
-                style={{
-                  position: "relative",
-                  overflow: "hidden",
-                  background: "rgba(240,236,227,0.015)",
-                  border: `1px solid ${hovered || isOpening ? "var(--gold)" : "rgba(240,236,227,0.22)"}`,
-                  color: hovered || isOpening ? "#0d0c0a" : "var(--ink)",
-                  fontFamily: "var(--mono)",
-                  fontSize: "0.68rem",
-                  fontWeight: 500,
-                  letterSpacing: "0.28em",
-                  textTransform: "uppercase",
-                  padding: "1.05rem 3.2rem",
-                  borderRadius: 999,
-                  cursor: "pointer",
-                  boxShadow: hovered
-                    ? "0 10px 32px rgba(201,168,76,0.2)"
-                    : "0 4px 18px rgba(0,0,0,0.25)",
-                  transition: "color 0.32s ease, border-color 0.32s ease, box-shadow 0.32s ease",
-                }}
-              >
-                {/* Liquid Gold Radial Flood from exact cursor entry/exit point */}
-                <motion.span
-                  aria-hidden="true"
-                  initial={false}
-                  animate={{ scale: hovered || isOpening ? 1 : 0 }}
-                  transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
-                  style={{
-                    position: "absolute",
-                    left: fillOrigin.x,
-                    top: fillOrigin.y,
-                    width: 380,
-                    height: 380,
-                    marginLeft: -190,
-                    marginTop: -190,
-                    borderRadius: "50%",
-                    background:
-                      "linear-gradient(135deg, #dfc06d 0%, #c9a84c 55%, #b38f36 100%)",
-                    pointerEvents: "none",
-                    zIndex: 0,
-                  }}
-                />
-
-                <motion.span
-                  style={{
-                    position: "relative",
-                    zIndex: 1,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 10,
-                    x: labelParallaxX,
-                    y: labelParallaxY,
-                  }}
-                >
-                  <span>View Portfolio</span>
-                </motion.span>
-              </motion.button>
+                  background: "rgba(240,236,227,0.015)", border: "1px solid rgba(240,236,227,0.22)",
+                  color: "var(--ink)", fontFamily: "var(--mono)", fontSize: "0.68rem",
+                  fontWeight: 500, letterSpacing: "0.28em", textTransform: "uppercase",
+                  padding: "1.05rem 3.2rem", borderRadius: 999, cursor: "pointer",
+                  boxShadow: "0 4px 18px rgba(0,0,0,0.25)",
+                }}>
+                View Portfolio
+              </GoldButton>
             </motion.div>
           </motion.div>
         </motion.div>
@@ -3683,7 +3570,7 @@ export default function App() {
         <main style={{ position: "relative", zIndex: 1 }}>
           <Hero active={heroActive} />
           <About />
-          <SkillStrip />
+          {!isMobile && <SkillStrip />}
           <Work />
           <Skills />
           <Hackathons />

@@ -1,3 +1,4 @@
+import GoldButton from "./GoldButton";
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -14,15 +15,6 @@ import { useSlideshow } from "./useSlideshow";
 
 const AnimatedImage = motion.img;
 
-const VAULT_CSS = `
-.vault-btn {
-  font-synthesis: none;
-}
-.vault-btn:hover {
-  opacity: 1 !important;
-  transform: translateY(-1px) !important;
-}
-`;
 
 function FlipIcon() {
   return (
@@ -113,7 +105,7 @@ function VaultLightbox({ cert, isMobile, onClose }) {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: isMobile ? "1rem" : "1.75rem",
+        padding: "clamp(0.75rem, 4vmin, 1.75rem)",
       }}
     >
       <motion.div
@@ -124,6 +116,9 @@ function VaultLightbox({ cert, isMobile, onClose }) {
         style={{
           width: "100%",
           maxWidth: 880,
+          maxHeight: "100%",
+          display: "flex",
+          flexDirection: "column",
           background: "var(--bg)",
           border: "1px solid rgba(201,168,76,0.28)",
           borderRadius: 12,
@@ -148,9 +143,8 @@ function VaultLightbox({ cert, isMobile, onClose }) {
                 fontFamily: "var(--serif)",
                 fontSize: isMobile ? "1.08rem" : "1.28rem",
                 color: "var(--gold)",
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
+                overflowWrap: "anywhere",
+                lineHeight: 1.15,
               }}
             >
               {cert.name}
@@ -168,9 +162,8 @@ function VaultLightbox({ cert, isMobile, onClose }) {
             </div>
           </div>
 
-          <button
+          <GoldButton
             type="button"
-            className="vault-btn"
             data-cur
             onClick={onClose}
             style={{
@@ -189,12 +182,13 @@ function VaultLightbox({ cert, isMobile, onClose }) {
             }}
           >
             Close ×
-          </button>
+          </GoldButton>
         </div>
 
         <div
           style={{
-            padding: isMobile ? "0.9rem" : "1.75rem",
+            padding: "clamp(0.65rem, 4vmin, 1.75rem)",
+            minHeight: 0,
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
@@ -211,7 +205,8 @@ function VaultLightbox({ cert, isMobile, onClose }) {
             alt={cert.name}
             style={{
               maxWidth: "100%",
-              maxHeight: isMobile ? "62vh" : "70vh",
+              maxHeight: isMobile ? "62dvh" : "70dvh",
+              minHeight: 0,
               objectFit: "contain",
               borderRadius: 6,
               border: "1px solid rgba(240,236,227,0.1)",
@@ -222,10 +217,9 @@ function VaultLightbox({ cert, isMobile, onClose }) {
           {images.length > 1 && (
             <div style={{ display: "flex", gap: 8 }}>
               {images.map((_, idx) => (
-                <button
+                <GoldButton
                   key={idx}
                   type="button"
-                  className="vault-btn"
                   data-cur
                   aria-label={`View image ${idx + 1}`}
                   onClick={() => setImgIndex(idx)}
@@ -275,7 +269,7 @@ const VaultMonolith = React.memo(function VaultMonolith({
 
   // Native 1:1 dimensions sized so d = ±0.5 has zero horizontal overlap (no zIndex swap pop!)
   const cardW = isMobile ? 222 : 362;
-  const cardH = isMobile ? 160 : 260;
+  const cardH = isMobile ? 182 : 260;
 
   const computePose = (rot) => {
     const d = wrapSignedDelta(index - rot, total);
@@ -893,7 +887,6 @@ export default function CredentialVault3D({ certs, isMobile, autoOrbit }) {
 
   return (
     <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: isMobile ? "1rem" : "1.5rem" }}>
-      <style>{VAULT_CSS}</style>
 
       {/* ─── 3D ORBITAL STAGE (EMPTY SPACE DOES NOT STOP CAROUSEL; ONLY CARDS DO) ─── */}
       <div
@@ -1119,7 +1112,7 @@ export default function CredentialVault3D({ certs, isMobile, autoOrbit }) {
           </div>
 
           {/* Crisp Vector Action Buttons */}
-          <div
+          <div className="vault-actions"
             style={{
               display: "flex",
               flexWrap: "wrap",
@@ -1130,9 +1123,8 @@ export default function CredentialVault3D({ certs, isMobile, autoOrbit }) {
             }}
           >
             <div style={{ display: "flex", gap: "0.4rem" }}>
-              <button
+              <GoldButton
                 type="button"
-                className="vault-btn"
                 data-cur
                 aria-label="Previous credential"
                 onClick={() => stepBy(-1)}
@@ -1153,10 +1145,9 @@ export default function CredentialVault3D({ certs, isMobile, autoOrbit }) {
                 }}
               >
                 ←
-              </button>
-              <button
+              </GoldButton>
+              <GoldButton
                 type="button"
-                className="vault-btn"
                 data-cur
                 aria-label="Next credential"
                 onClick={() => stepBy(1)}
@@ -1177,17 +1168,16 @@ export default function CredentialVault3D({ certs, isMobile, autoOrbit }) {
                 }}
               >
                 →
-              </button>
+              </GoldButton>
             </div>
 
-            <button
+            <GoldButton
               type="button"
-              className="vault-btn"
               data-cur
               onClick={() => setManualFlipped((v) => !v)}
               style={{
                 height: 38,
-                padding: "0 14px",
+                padding: isMobile ? "0 clamp(6px, 2vw, 14px)" : "0 14px",
                 borderRadius: 8,
                 border: `1px solid ${isFrontFlipped ? "rgba(201,168,76,0.55)" : "rgba(240,236,227,0.16)"}`,
                 background: isFrontFlipped ? "rgba(201,168,76,0.12)" : "rgba(240,236,227,0.025)",
@@ -1206,16 +1196,15 @@ export default function CredentialVault3D({ certs, isMobile, autoOrbit }) {
             >
               <FlipIcon />
               <span>{isFrontFlipped ? "Front" : "Flip"}</span>
-            </button>
+            </GoldButton>
 
-            <button
+            <GoldButton
               type="button"
-              className="vault-btn"
               data-cur
               onClick={() => setModalCert(frontCert)}
               style={{
                 height: 38,
-                padding: isMobile ? "0 14px" : "0 17px",
+                padding: isMobile ? "0 clamp(6px, 2vw, 14px)" : "0 17px",
                 borderRadius: 8,
                 border: "1px solid var(--gold)",
                 background: "var(--gold)",
@@ -1234,7 +1223,7 @@ export default function CredentialVault3D({ certs, isMobile, autoOrbit }) {
             >
               <ExpandIcon />
               <span>Certificate</span>
-            </button>
+            </GoldButton>
           </div>
         </div>
       </div>

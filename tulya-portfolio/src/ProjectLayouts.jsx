@@ -1,3 +1,4 @@
+import GoldButton from "./GoldButton";
 import { useState, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { motion, useInView, useReducedMotion, useScroll, useTransform, useSpring, AnimatePresence } from "framer-motion";
@@ -64,13 +65,13 @@ export function ProjectItem({ project, index, isMobile, onPlayVideo }) {
       style={{
         opacity: reducedMotion ? 1 : opacity,
         scale: reducedMotion ? 1 : scale,
-        minHeight: isMobile ? "auto" : "90vh",
+        minHeight: isMobile ? "auto" : "min(90svh, 75vw)",
         display: "flex",
         flexDirection: isMobile ? "column" : (isRight ? "row-reverse" : "row"),
         alignItems: "center",
         justifyContent: "center",
-        padding: isMobile ? "4rem 1.5rem" : "6rem 5rem",
-        gap: isMobile ? "2.5rem" : "5.5rem",
+        padding: isMobile ? "2rem clamp(1.5rem, 6vw, 3rem)" : "clamp(3rem, 7vw, 6rem) min(5.5vw, 5rem)",
+        gap: isMobile ? "1.5rem" : "clamp(2rem, 5vw, 5.5rem)",
         overflow: "hidden",
         position: "relative",
       }}
@@ -88,7 +89,8 @@ export function ProjectItem({ project, index, isMobile, onPlayVideo }) {
       {/* IMAGE SIDE */}
       <motion.div 
         style={{ 
-          flex: 1, 
+          flex: isMobile ? "none" : 1,
+          minWidth: 0,
           width: "100%", 
           x: isMobile || reducedMotion ? 0 : x,
           position: "relative"
@@ -110,7 +112,7 @@ export function ProjectItem({ project, index, isMobile, onPlayVideo }) {
             cursor: primaryLink ? "pointer" : "default",
             transition: "all 0.5s cubic-bezier(0.16, 1, 0.3, 1)",
             aspectRatio: project.cropTop ? "unset" : "16 / 9",
-            height: project.cropTop ? "450px" : "auto",
+            height: project.cropTop ? "min(450px, 80vw, 65svh)" : "auto",
             width: "100%",
           }}
         >
@@ -239,7 +241,7 @@ export function ProjectItem({ project, index, isMobile, onPlayVideo }) {
               }}
             >
               {images.map((_, i) => (
-                <button
+                <GoldButton
                   key={i}
                   type="button"
                   aria-label={`View screenshot ${i + 1} of ${images.length}`}
@@ -274,7 +276,10 @@ export function ProjectItem({ project, index, isMobile, onPlayVideo }) {
       {/* CONTENT SIDE */}
       <motion.div 
         style={{ 
-          flex: 1, 
+          flex: isMobile ? "none" : 1,
+          minWidth: 0,
+          containerType: "inline-size",
+          overflowWrap: "anywhere",
           width: "100%", 
           x: isMobile || reducedMotion ? 0 : reverseX,
           textAlign: isMobile ? "left" : (isRight ? "right" : "left"),
@@ -289,17 +294,18 @@ export function ProjectItem({ project, index, isMobile, onPlayVideo }) {
           color: "var(--gold)", 
           letterSpacing: "0.3em", 
           textTransform: "uppercase",
-          marginBottom: "1rem" 
+          marginBottom: isMobile ? "0.65rem" : "1rem"
         }}>
           {project.year} // project {project.n}
         </span>
         
         <h2 style={{ 
           fontFamily: "var(--serif)", 
-          fontSize: "clamp(2.5rem, 6vw, 5rem)", 
+          fontSize: "clamp(2rem, 14cqi, 5rem)",
+          textWrap: "balance",
           color: "var(--ink)", 
           lineHeight: 1,
-          marginBottom: "1.5rem" 
+          marginBottom: isMobile ? "0.875rem" : "1.5rem"
         }}>
           {project.name}
         </h2>
@@ -307,10 +313,10 @@ export function ProjectItem({ project, index, isMobile, onPlayVideo }) {
         <p style={{ 
           fontFamily: "var(--serif)", 
           fontSize: "1.1rem", 
-          lineHeight: 1.7, 
+          lineHeight: isMobile ? 1.5 : 1.7,
           color: "var(--ink2)", 
           maxWidth: 500,
-          marginBottom: "2rem",
+          marginBottom: isMobile ? "1.25rem" : "2rem",
           fontStyle: "italic"
         }}>
           {project.desc}
@@ -321,15 +327,15 @@ export function ProjectItem({ project, index, isMobile, onPlayVideo }) {
           <div style={{ 
             display: "flex", 
             flexWrap: "wrap", 
-            gap: "0.8rem", 
-            marginBottom: "2.5rem",
+            gap: "clamp(0.4rem, 2cqi, 0.8rem)",
+            marginBottom: isMobile ? "1.5rem" : "2.5rem",
             justifyContent: isMobile ? "flex-start" : (isRight ? "flex-end" : "flex-start")
           }}>
             {techBadges.map(t => (
               <span key={t} style={{
                 fontFamily: "var(--mono)",
                 fontSize: "0.65rem",
-                padding: "6px 12px",
+                padding: "6px clamp(7px, 2.5cqi, 12px)",
                 border: "1px solid var(--rule)",
                 borderRadius: 4,
                 color: "var(--ink3)"
@@ -341,7 +347,7 @@ export function ProjectItem({ project, index, isMobile, onPlayVideo }) {
         {/* BUTTONS */}
         <div style={{ 
           display: "flex", 
-          gap: "1rem", 
+          gap: "clamp(0.5rem, 2.5cqi, 1rem)",
           flexWrap: "wrap",
           justifyContent: isMobile ? "flex-start" : (isRight ? "flex-end" : "flex-start")
         }}>
@@ -361,15 +367,12 @@ export function ProjectItem({ project, index, isMobile, onPlayVideo }) {
 }
 
 function ProjectButton({ href, onClick, label, highlight }) {
-  const [hover, setHover] = useState(false);
-  
-  const content = (
-    <motion.div
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      onClick={onClick}
+  const action = href ? { as: "a", href, target: "_blank", rel: "noreferrer" } : { type: "button", onClick };
+  return (
+    <GoldButton {...action} data-cur
       style={{
-        padding: "10px 24px",
+        padding: "10px clamp(10px, 4cqi, 24px)",
+        minHeight: 40,
         borderRadius: 4,
         border: `1px solid ${highlight ? "rgba(201,168,76,0.6)" : "var(--rule)"}`,
         background: "transparent",
@@ -382,34 +385,11 @@ function ProjectButton({ href, onClick, label, highlight }) {
         display: "flex",
         alignItems: "center",
         gap: 8,
-        position: "relative",
-        overflow: "hidden",
-        transition: "all 0.4s cubic-bezier(0.16, 1, 0.3, 1)"
-      }}
-    >
-      <motion.span animate={{ x: hover ? 4 : 0 }}>{label}</motion.span>
-      <motion.span animate={{ x: hover ? 4 : 0, opacity: hover ? 1 : 0.7 }}>
-        {label === "Demo" ? "▶" : "↗"}
-      </motion.span>
-      
-      {/* Premium Border Trace instead of flashy fill */}
-      <motion.div 
-        animate={{ scaleX: hover ? 1 : 0 }}
-        style={{
-          position: "absolute",
-          bottom: 0,
-          left: 0,
-          right: 0,
-          height: 1,
-          background: "var(--gold)",
-          transformOrigin: "left"
-        }}
-      />
-    </motion.div>
+        textDecoration: "none",
+      }}>
+      {label} <span aria-hidden="true">{href ? "\u2197" : "\u25b6"}</span>
+    </GoldButton>
   );
-
-  if (href) return <a href={href} target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}>{content}</a>;
-  return content;
 }
 
 /**
@@ -469,7 +449,7 @@ function CertModal({ cert, onClose, isMobile }) {
         }}
       >
         <div style={{ display: "flex", justifyContent: "flex-end", padding: "10px 14px", borderBottom: "1px solid var(--rule)" }}>
-          <button data-cur onClick={onClose}
+          <GoldButton data-cur onClick={onClose}
             style={{ 
               fontFamily: "var(--mono)", 
               fontSize: "0.68rem", 
@@ -481,11 +461,9 @@ function CertModal({ cert, onClose, isMobile }) {
               borderRadius: 3, 
               transition: "color 0.2s",
               cursor: "pointer"
-            }}
-            onMouseEnter={e => e.currentTarget.style.color = "var(--ink)"}
-            onMouseLeave={e => e.currentTarget.style.color = "var(--ink3)"}>
+            }}>
             Close ×
-          </button>
+          </GoldButton>
         </div>
         <div style={{ padding: isMobile ? "1rem" : "2rem", display: "flex", justifyContent: "center", background: "var(--bg2)" }}>
           <AnimatedImage
@@ -611,7 +589,7 @@ function CertCard({ cert, isMobile }) {
             {cert.desc}
           </p>
           
-          <button 
+          <GoldButton
             style={{ 
               fontFamily: "var(--mono)", 
               fontSize: "0.7rem", 
@@ -629,7 +607,7 @@ function CertCard({ cert, isMobile }) {
             }}
           >
             View Certificate
-          </button>
+          </GoldButton>
         </div>
 
         {/* BORDER GLOW ON HOVER */}
