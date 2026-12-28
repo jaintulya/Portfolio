@@ -3287,7 +3287,18 @@ function SignatureIntro({ mobile, onOpenStart, onOpenComplete }) {
   const [ringOrigin, setRingOrigin] = useState({ x: 0, y: 0 });
 
   const btnRef = useRef(null);
+  const completedRef = useRef(false);
+  const fallbackTimerRef = useRef(null);
   const reducedMotion = useReducedMotion();
+
+  useEffect(() => () => clearTimeout(fallbackTimerRef.current), []);
+
+  const finishOpening = () => {
+    if (completedRef.current) return;
+    completedRef.current = true;
+    clearTimeout(fallbackTimerRef.current);
+    onOpenComplete?.();
+  };
 
   // Expanding circular iris portal punched directly through the preloader veil from button coordinates
   const apertureR = useMotionValue(0);
@@ -3309,14 +3320,8 @@ function SignatureIntro({ mobile, onOpenStart, onOpenComplete }) {
     if (isOpening) return;
 
     if (reducedMotion) {
-      onOpenComplete();
-      return;
-    }
-
-    // Slide a single layer off the ready hero. Avoid repainting a viewport-sized
-    // mask, blur and two expanding shadows on every frame on phones.
-    if (mobile) {
-      setExit("lift");
+      onOpenStart?.();
+      finishOpening();
       return;
     }
 
@@ -3329,9 +3334,19 @@ function SignatureIntro({ mobile, onOpenStart, onOpenComplete }) {
       cy = e?.clientY && e.clientY > 0 ? e.clientY : rect.top + rect.height / 2;
     }
 
+    setRingOrigin({ x: cx, y: cy });
+
+    // On phones, cross-dissolve straight into the rising Hero using pure GPU
+    // transform + opacity (no black curtain void, no mask-image or blur repaints).
+    if (mobile) {
+      setExit("dissolve");
+      onOpenStart?.();
+      fallbackTimerRef.current = setTimeout(finishOpening, 900);
+      return;
+    }
+
     originX.set(cx);
     originY.set(cy);
-    setRingOrigin({ x: cx, y: cy });
     setExit("iris");
 
     onOpenStart?.();
@@ -3347,9 +3362,7 @@ function SignatureIntro({ mobile, onOpenStart, onOpenComplete }) {
     animate(apertureR, maxR, {
       duration: 0.96,
       ease: [0.76, 0, 0.24, 1],
-      onComplete: () => {
-        onOpenComplete?.();
-      },
+      onComplete: finishOpening,
     });
   };
 
@@ -3373,15 +3386,19 @@ function SignatureIntro({ mobile, onOpenStart, onOpenComplete }) {
         position: "fixed",
         inset: 0,
         zIndex: 10001,
-        pointerEvents: exit === "iris" ? "none" : "auto",
+        pointerEvents: isOpening ? "none" : "auto",
         overflow: "hidden",
       }}
     >
       <motion.div
         initial={false}
-        animate={exit === "lift" ? { y: "-101%" } : undefined}
-        transition={{ duration: 0.68, ease: [0.55, 0.02, 0.2, 1] }}
-        onAnimationComplete={exit === "lift" ? onOpenComplete : undefined}
+        animate={exit === "dissolve" ? { opacity: 0 } : { opacity: 1 }}
+        transition={
+          exit === "dissolve"
+            ? { duration: 0.56, delay: 0.06, ease: [0.22, 1, 0.36, 1] }
+            : { duration: 0 }
+        }
+        onAnimationComplete={exit === "dissolve" ? finishOpening : undefined}
         style={{
           position: "absolute",
           inset: 0,
@@ -3393,7 +3410,7 @@ function SignatureIntro({ mobile, onOpenStart, onOpenComplete }) {
           overflow: "hidden",
           WebkitMaskImage: exit === "iris" ? maskGradient : undefined,
           maskImage: exit === "iris" ? maskGradient : undefined,
-          boxShadow: exit === "lift" ? "0 1px #c9a84c66, 0 10px 30px #0004" : undefined,
+          willChange: exit === "dissolve" ? "opacity" : undefined,
         }}
       >
         {/* Vignette */}
@@ -3411,13 +3428,20 @@ function SignatureIntro({ mobile, onOpenStart, onOpenComplete }) {
           animate={
             exit === "iris"
               ? { scale: 1.24, opacity: 0, filter: "blur(8px)" }
-              : { scale: 1, opacity: 1, filter: "none" }
+              : exit === "dissolve"
+                ? { scale: 1.07, y: -24, opacity: 0 }
+                : { scale: 1, y: 0, opacity: 1, filter: "none" }
           }
-          transition={{ duration: 0.54, ease: [0.32, 0, 0.67, 0] }}
+          transition={
+            exit === "dissolve"
+              ? { duration: 0.42, ease: [0.22, 1, 0.36, 1] }
+              : { duration: 0.54, ease: [0.32, 0, 0.67, 0] }
+          }
           style={{
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
+            willChange: isOpening ? "transform, opacity" : undefined,
           }}
         >
           {/* NAMES */}
@@ -3504,6 +3528,64 @@ function SignatureIntro({ mobile, onOpenStart, onOpenComplete }) {
         </motion.div>
       </motion.div>
 
+      {/* Pure GPU-composited luminous gold pulse rings for mobile dissolve */}
+      {exit === "dissolve" && (
+        <>
+          <motion.div
+            aria-hidden="true"
+            initial={{ scale: 0.3, opacity: 0.85 }}
+            animate={{ scale: 3.4, opacity: 0 }}
+            transition={{ duration: 0.58, ease: [0.16, 1, 0.3, 1] }}
+            style={{
+              position: "absolute",
+              left: ringOrigin.x - 90,
+              top: ringOrigin.y - 90,
+              width: 180,
+              height: 180,
+              borderRadius: "50%",
+              background:
+                "radial-gradient(circle, rgba(201,168,76,0.34) 0%, rgba(201,168,76,0.09) 46%, transparent 72%)",
+              pointerEvents: "none",
+              willChange: "transform, opacity",
+            }}
+          />
+          <motion.div
+            aria-hidden="true"
+            initial={{ scale: 0.25, opacity: 0.85 }}
+            animate={{ scale: 5.4, opacity: 0 }}
+            transition={{ duration: 0.66, ease: [0.16, 1, 0.3, 1] }}
+            style={{
+              position: "absolute",
+              left: ringOrigin.x - 80,
+              top: ringOrigin.y - 80,
+              width: 160,
+              height: 160,
+              borderRadius: "50%",
+              border: "1.5px solid rgba(201,168,76,0.72)",
+              pointerEvents: "none",
+              willChange: "transform, opacity",
+            }}
+          />
+          <motion.div
+            aria-hidden="true"
+            initial={{ scale: 0.2, opacity: 0.55 }}
+            animate={{ scale: 3.6, opacity: 0 }}
+            transition={{ duration: 0.54, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
+            style={{
+              position: "absolute",
+              left: ringOrigin.x - 80,
+              top: ringOrigin.y - 80,
+              width: 160,
+              height: 160,
+              borderRadius: "50%",
+              border: "1px solid rgba(240,236,227,0.34)",
+              pointerEvents: "none",
+              willChange: "transform, opacity",
+            }}
+          />
+        </>
+      )}
+
       {/* Unmasked Luminous Gold Shockwave Ring Riding the Expanding Iris Portal Edge */}
       {exit === "iris" && (
         <>
@@ -3574,11 +3656,11 @@ export default function App() {
         {!isMobile && !reducedMotion && <Cursor />}
 
         <PageHead />
-        {heroActive && <RouterSync />}
+        {introPhase === "done" && <RouterSync />}
         <Nav />
         <FlowContours />
         <main style={{ position: "relative", zIndex: 1 }}>
-          <Hero active={isMobile || heroActive} />
+          <Hero active={heroActive} />
           <About />
           {!isMobile && <SkillStrip />}
           <Work />

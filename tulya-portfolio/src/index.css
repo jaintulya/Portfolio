@@ -59,8 +59,9 @@
   position: relative;
   isolation: isolate;
   font-synthesis: none;
+  -webkit-tap-highlight-color: transparent;
   translate: var(--pull-x, 0px) var(--pull-y, 0px);
-  transition: color .32s ease, border-color .32s ease, box-shadow .32s ease, background-color .28s ease !important;
+  transition: color .28s ease .03s, border-color .32s ease, box-shadow .32s ease, background-color .28s ease !important;
 }
 .gold-label {
   display: inline-flex;
@@ -96,10 +97,14 @@
 .gold-button:not(:disabled):is([data-gold-hover], [data-gold-open], :focus-visible) {
   color: #0d0c0a !important;
   border-color: var(--gold) !important;
-  box-shadow: 0 10px 32px rgba(201,168,76,.2) !important;
+  background-color: rgba(201,168,76,.18) !important;
+  box-shadow: 0 10px 32px rgba(201,168,76,.22) !important;
 }
 .gold-button:not(:disabled):is([data-gold-hover], [data-gold-open], :focus-visible)::before {
   --gold-radius: 145%;
+}
+.gold-button[data-gold-open]::before {
+  transition-duration: .34s;
 }
 .gold-button:not(:disabled, [data-gold-open]):is([data-gold-hover], :focus-visible)::after {
   opacity: 1;
@@ -181,19 +186,50 @@
   container-type: inline-size;
 }
 .skill-board + .skill-board { margin-top: 2.75rem; }
+.skill-board-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 1.1rem;
+}
 .skill-board h3 {
   justify-content: flex-start;
   gap: 0.85rem;
   color: var(--ink);
   font: 300 clamp(2rem, 9vw, 2.8rem)/1.05 var(--serif);
   letter-spacing: -0.035em;
-  margin-bottom: 1.1rem;
+  margin-bottom: 0;
 }
 .skill-board h3 span { color: var(--gold); }
+.skill-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: rgba(240, 236, 227, 0.03);
+  border: 1px solid rgba(240, 236, 227, 0.08);
+  flex-shrink: 0;
+}
+.skill-pip {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(240, 236, 227, 0.22);
+  transition: width .24s cubic-bezier(.22, 1, .36, 1), background-color .24s ease, box-shadow .24s ease;
+}
+.skill-pip.is-active {
+  width: 14px;
+  background: var(--gold);
+  box-shadow: 0 0 8px rgba(201, 168, 76, 0.55);
+}
 .skill-grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: var(--gap);
+  touch-action: pan-y;
 }
 .skill-tile:nth-child(-n+5) { grid-column: span 4; }
 .skill-tile:nth-child(-n+2) { grid-column: span 5; }
@@ -221,20 +257,36 @@
   border: 1px solid #f0ece320;
   border-radius: clamp(11px, 3.8cqi, 19px);
   box-shadow: inset 0 1px #ffffff05;
-  touch-action: manipulation;
+  touch-action: pan-y;
   -webkit-tap-highlight-color: transparent;
+  transform: translate3d(var(--swipe-x, 0px), 0, 0) rotate(var(--swipe-rot, 0deg));
 }
-.skill-tile:hover { opacity: 1; transform: none; }
+.skill-grid.is-swiping .skill-tile {
+  will-change: transform;
+}
+.skill-grid.is-swiping .skill-tile.skill-main {
+  border-color: rgba(201, 168, 76, 0.45);
+  box-shadow: inset 0 0 22px rgba(201, 168, 76, 0.08), 0 0 18px rgba(201, 168, 76, 0.14);
+}
+.skill-tile:hover { opacity: 1; transform: translate3d(var(--swipe-x, 0px), 0, 0) rotate(var(--swipe-rot, 0deg)); }
 .skill-tile:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .skill-tile > * { pointer-events: none; }
 .skill-tile > .gold-label { display: contents; }
 .skill-tile::after { inset: 6px; outline-offset: -2px; outline-color: #0d0c0a55; }
 .skill-tile:is([data-gold-hover], :focus-visible) .skill-symbol { filter: brightness(0); }
-.skill-tile:active, .skill-tile[aria-pressed=true], .skill-tile.is-target, .skill-tile.is-lifted {
+.skill-grid:not(.is-swiping) .skill-tile:active, .skill-tile[aria-pressed=true], .skill-tile.is-target, .skill-tile.is-lifted {
   border-color: var(--gold);
   background: radial-gradient(ellipse at top left, #39301c, #17140e);
   color: #f8dc98;
   box-shadow: inset 0 0 18px #c9a84c12, 0 0 12px #c9a84c12;
+}
+.skill-sheen {
+  position: absolute;
+  inset: -20%;
+  background: linear-gradient(112deg, transparent 36%, rgba(248, 220, 152, 0.16) 50%, transparent 64%);
+  transform: translateX(-130%);
+  pointer-events: none;
+  z-index: 1;
 }
 .skill-name {
   max-width: 100%;
@@ -294,10 +346,10 @@
 .skill-tile.is-target { outline: 1px dashed var(--gold); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) {
   .skill-symbol { translate: calc(var(--pull-x, 0px) * .35) calc(var(--pull-y, 0px) * .35); transition: filter .32s; }
-  .skill-engraving { transition: transform .6s ease-out; }
-  .skill-tile[aria-pressed=true] .skill-engraving { transform: scale(1.25) rotate(12deg); }
+  .skill-engraving { transform: rotate(var(--engrave-rot, 0deg)); transition: transform .58s cubic-bezier(.22, 1, .36, 1); }
+  .skill-tile[aria-pressed=true] .skill-engraving { transform: scale(1.22) rotate(calc(var(--engrave-rot, 0deg) + 12deg)); }
   .skill-tile { transition: scale .18s, rotate .18s, border-color .16s, box-shadow .16s; }
-  .skill-tile:active { scale: .96; }
+  .skill-grid:not(.is-swiping) .skill-tile:active { scale: .96; }
   .skill-tile.is-target { scale: .93; }
   .skill-tile.is-lifted { scale: 1.05; rotate: -3deg; opacity: .9; }
   .skill-tile.is-lifted:nth-child(-n+2) { scale: .84; }

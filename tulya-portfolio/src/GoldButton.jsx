@@ -51,12 +51,22 @@ export default function GoldButton({
   return (
     <Control {...props} ref={target} className={`gold-button ${className}`}
       data-gold-open={forceFill || undefined}
+      onPointerDown={event => {
+        if (event.pointerType === "touch" && !props.disabled) setOrigin(event);
+        props.onPointerDown?.(event);
+      }}
       onPointerEnter={event => {
+        props.onPointerEnter?.(event);
         if (event.pointerType === "touch" || props.disabled) return;
         setOrigin(event);
         event.currentTarget.dataset.goldHover = "";
       }}
-      onPointerMove={move} onPointerLeave={leave} onPointerCancel={event => {
+      onPointerMove={move}
+      onPointerLeave={event => {
+        leave(event);
+        props.onPointerLeave?.(event);
+      }}
+      onPointerCancel={event => {
         leave(event);
         props.onPointerCancel?.(event);
       }}>
