@@ -3280,9 +3280,10 @@ function RouterSync() {
   return null;
 }
 
-function SignatureIntro({ onOpenStart, onOpenComplete }) {
+function SignatureIntro({ mobile, onOpenStart, onOpenComplete }) {
   const [finished, setFinished] = useState(false);
-  const [isOpening, setIsOpening] = useState(false);
+  const [exit, setExit] = useState(null);
+  const isOpening = exit !== null;
   const [ringOrigin, setRingOrigin] = useState({ x: 0, y: 0 });
 
   const btnRef = useRef(null);
@@ -3307,6 +3308,18 @@ function SignatureIntro({ onOpenStart, onOpenComplete }) {
   const handleEnterClick = (e) => {
     if (isOpening) return;
 
+    if (reducedMotion) {
+      onOpenComplete();
+      return;
+    }
+
+    // Slide a single layer off the ready hero. Avoid repainting a viewport-sized
+    // mask, blur and two expanding shadows on every frame on phones.
+    if (mobile) {
+      setExit("lift");
+      return;
+    }
+
     let cx = typeof window !== "undefined" ? window.innerWidth / 2 : 500;
     let cy = typeof window !== "undefined" ? window.innerHeight * 0.72 : 500;
 
@@ -3316,16 +3329,10 @@ function SignatureIntro({ onOpenStart, onOpenComplete }) {
       cy = e?.clientY && e.clientY > 0 ? e.clientY : rect.top + rect.height / 2;
     }
 
-    if (reducedMotion) {
-      onOpenStart?.();
-      onOpenComplete?.();
-      return;
-    }
-
     originX.set(cx);
     originY.set(cy);
     setRingOrigin({ x: cx, y: cy });
-    setIsOpening(true);
+    setExit("iris");
 
     onOpenStart?.();
 
@@ -3366,12 +3373,15 @@ function SignatureIntro({ onOpenStart, onOpenComplete }) {
         position: "fixed",
         inset: 0,
         zIndex: 10001,
-        pointerEvents: isOpening ? "none" : "auto",
+        pointerEvents: exit === "iris" ? "none" : "auto",
         overflow: "hidden",
       }}
     >
-      {/* Masked Dark Preloader Veil (punched open radially from the clicked button!) */}
       <motion.div
+        initial={false}
+        animate={exit === "lift" ? { y: "-101%" } : undefined}
+        transition={{ duration: 0.68, ease: [0.55, 0.02, 0.2, 1] }}
+        onAnimationComplete={exit === "lift" ? onOpenComplete : undefined}
         style={{
           position: "absolute",
           inset: 0,
@@ -3381,8 +3391,9 @@ function SignatureIntro({ onOpenStart, onOpenComplete }) {
           alignItems: "center",
           justifyContent: "center",
           overflow: "hidden",
-          WebkitMaskImage: maskGradient,
-          maskImage: maskGradient,
+          WebkitMaskImage: exit === "iris" ? maskGradient : undefined,
+          maskImage: exit === "iris" ? maskGradient : undefined,
+          boxShadow: exit === "lift" ? "0 1px #c9a84c66, 0 10px 30px #0004" : undefined,
         }}
       >
         {/* Vignette */}
@@ -3396,12 +3407,11 @@ function SignatureIntro({ onOpenStart, onOpenComplete }) {
           }}
         />
 
-        {/* 3D Fly-Through Content Wrapper (zooms forward past camera on click instead of sliding up!) */}
         <motion.div
           animate={
-            isOpening
+            exit === "iris"
               ? { scale: 1.24, opacity: 0, filter: "blur(8px)" }
-              : { scale: 1, opacity: 1, filter: "blur(0px)" }
+              : { scale: 1, opacity: 1, filter: "none" }
           }
           transition={{ duration: 0.54, ease: [0.32, 0, 0.67, 0] }}
           style={{
@@ -3495,7 +3505,7 @@ function SignatureIntro({ onOpenStart, onOpenComplete }) {
       </motion.div>
 
       {/* Unmasked Luminous Gold Shockwave Ring Riding the Expanding Iris Portal Edge */}
-      {isOpening && (
+      {exit === "iris" && (
         <>
           <motion.div
             aria-hidden="true"
@@ -3568,7 +3578,7 @@ export default function App() {
         <Nav />
         <FlowContours />
         <main style={{ position: "relative", zIndex: 1 }}>
-          <Hero active={heroActive} />
+          <Hero active={isMobile || heroActive} />
           <About />
           {!isMobile && <SkillStrip />}
           <Work />
@@ -3581,6 +3591,7 @@ export default function App() {
 
         {introPhase !== "done" && (
           <SignatureIntro
+            mobile={isMobile}
             onOpenStart={() => setIntroPhase("opening")}
             onOpenComplete={() => setIntroPhase("done")}
           />

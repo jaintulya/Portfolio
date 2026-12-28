@@ -168,7 +168,7 @@ function SkillBoard({ group, index, sounds }) {
 
   useEffect(() => {
     const element = grid.current;
-    // Native scrolling wins until the user holds the tile still.
+    // Horizontal swipes use pan-y. Only a deliberate hold takes over vertical motion.
     function onTouchMove(event) {
       if (gesture.current?.dragging && event.cancelable) event.preventDefault();
     }
@@ -225,6 +225,53 @@ function SkillBoard({ group, index, sounds }) {
     sounds.play("lift");
   }
 
+  function beginSwipe(g) {
+    clearTimeout(g.timer);
+    suppressClick.current = true;
+    setPicked(null);
+    const tiles = Array.from(grid.current.children);
+    const row = tiles.filter(tile => tile.offsetTop === g.tile.offsetTop);
+    g.swipe = {
+      row, first: tiles.indexOf(row[0]), steps: 0, lastX: g.x,
+      stride: grid.current.clientWidth / row.length,
+    };
+  }
+
+  function swipe(g, x) {
+    const s = g.swipe;
+    const dx = x - s.lastX;
+    const direction = Math.sign(dx);
+    const count = s.row.length;
+    // A short flick advances once. Keep moving to step through the rest of the row.
+    const threshold = direction === s.direction ? s.stride * 0.75 : 23;
+    if (Math.abs(dx) < threshold || Math.abs(s.steps + direction) >= count) return;
+    s.steps += direction;
+    s.direction = direction;
+    s.lastX = x;
+    setItems(current => {
+      const next = current.slice();
+      for (let i = 0; i < count; i++) {
+        next[s.first + (i + direction + count) % count] = current[s.first + i];
+      }
+      return next;
+    });
+    sounds.play("tick");
+    if (reduced) return;
+
+    // Use fixed slot positions so quick reversals don't accumulate transform offsets.
+    s.row.forEach((tile, i) => {
+      const source = s.row[i - direction];
+      const distance = source
+        ? source.offsetLeft - tile.offsetLeft + (source.offsetWidth - tile.offsetWidth) / 2
+        : -direction * 14;
+      tile.getAnimations().filter(a => a.id === "skill-swipe").forEach(a => a.cancel());
+      tile.animate([
+        { transform: `translateX(${distance}px) scale(${source ? 0.95 : 0.78})`, opacity: source ? 0.85 : 0.2 },
+        { transform: "none", opacity: 1 },
+      ], { id: "skill-swipe", duration: 285, easing: "cubic-bezier(.18,.84,.27,1.13)" });
+    });
+  }
+
   function start(event, slot) {
     if (event.button !== 0 || !event.isPrimary || gesture.current) return;
     const tile = event.currentTarget;
@@ -241,10 +288,19 @@ function SkillBoard({ group, index, sounds }) {
     if (!g || g.id !== event.pointerId) return;
     const dx = event.clientX - g.x;
     const dy = event.clientY - g.y;
+    if (g.swipe) {
+      swipe(g, event.clientX);
+      return;
+    }
     if (!g.dragging) {
       if (Math.hypot(dx, dy) < 8) return;
       if (event.pointerType === "touch") {
-        finish(event, true);
+        if (Math.abs(dx) > Math.abs(dy) * 1.25) {
+          beginSwipe(g);
+          swipe(g, event.clientX);
+        } else {
+          finish(event, true);
+        }
         return;
       }
       lift(g);
@@ -267,6 +323,14 @@ function SkillBoard({ group, index, sounds }) {
     clearTimeout(g.timer);
     gesture.current = null;
     if (cancel) suppressClick.current = true;
+    if (g.swipe) {
+      if (!cancel) swipe(g, event.clientX);
+      if (g.swipe.direction) {
+        setAnnouncement(`${group.cat} row shifted ${g.swipe.direction > 0 ? "right" : "left"}`);
+        if (!cancel) sounds.play("drop");
+      }
+      return;
+    }
     if (!g.dragging) return;
     const origin = g.tile.getBoundingClientRect();
     g.tile.style.removeProperty("translate");
@@ -334,7 +398,7 @@ export default function MobileSkills({ groups, children }) {
           Sound {sounds.enabled ? "on" : "off"}
         </GoldButton>
       </div>
-      <p className="skill-hint">Hold to drag or tap two cards to swap.</p>
+      <p className="skill-hint">Swipe a row, hold to drag or tap two to swap.</p>
       {groups.map((group, index) => (
         <SkillBoard key={group.cat} group={group} index={index} sounds={sounds} />
       ))}
