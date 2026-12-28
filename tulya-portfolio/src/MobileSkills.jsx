@@ -1,5 +1,6 @@
 import GoldButton from "./GoldButton";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useReducedMotion } from "framer-motion";
 import reactLogo from "./assets/react.svg";
 
@@ -87,7 +88,7 @@ function SkillLogo({ skill }) {
   );
 }
 
-// Crisp tactile game clicks with combo pitch progression. Shared across boards.
+// Tactile mechanical clicks & harmonic settle chime. Shared across boards.
 function useSkillSounds() {
   const context = useRef(null);
   const [enabled, setEnabled] = useState(() => {
@@ -116,30 +117,28 @@ function useSkillSounds() {
 
     if (kind === "tick") {
       const pitch = TICK_SCALE[Math.min(combo, TICK_SCALE.length - 1)];
-      // Warm tactile mechanical detent
       const body = ctx.createOscillator();
       const bodyGain = ctx.createGain();
       body.type = "triangle";
       body.frequency.setValueAtTime(pitch, now);
-      body.frequency.exponentialRampToValueAtTime(pitch * 0.42, now + 0.044);
+      body.frequency.exponentialRampToValueAtTime(pitch * 0.44, now + 0.042);
       bodyGain.gain.setValueAtTime(0, now);
-      bodyGain.gain.linearRampToValueAtTime(0.052, now + 0.0025);
-      bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.044);
+      bodyGain.gain.linearRampToValueAtTime(0.05, now + 0.0025);
+      bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.042);
       body.connect(bodyGain).connect(ctx.destination);
       body.start(now);
-      body.stop(now + 0.046);
+      body.stop(now + 0.045);
 
-      // Subtle crystalline harmonic glint that rises with combo
       const glint = ctx.createOscillator();
       const glintGain = ctx.createGain();
       glint.type = "sine";
       glint.frequency.setValueAtTime(pitch * 1.98, now);
       glintGain.gain.setValueAtTime(0, now);
-      glintGain.gain.linearRampToValueAtTime(0.014, now + 0.002);
-      glintGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
+      glintGain.gain.linearRampToValueAtTime(0.013, now + 0.002);
+      glintGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.03);
       glint.connect(glintGain).connect(ctx.destination);
       glint.start(now);
-      glint.stop(now + 0.034);
+      glint.stop(now + 0.032);
       return;
     }
 
@@ -158,7 +157,6 @@ function useSkillSounds() {
       return;
     }
 
-    // "drop" — warm magnetic lock-in thock + soft golden harmonic settle
     const thock = ctx.createOscillator();
     const thockGain = ctx.createGain();
     thock.type = "triangle";
@@ -213,7 +211,7 @@ function Engraving({ variant, rotation = 0 }) {
 }
 
 function ripple(tile) {
-  const board = tile.closest(".skill-board");
+  const board = tile?.closest(".skill-board");
   if (!board) return;
   const origin = tile.getBoundingClientRect();
   for (const logo of board.querySelectorAll(".skill-symbol")) {
@@ -221,23 +219,103 @@ function ripple(tile) {
     const dx = target.left + target.width / 2 - origin.left - origin.width / 2;
     const dy = target.top + target.height / 2 - origin.top - origin.height / 2;
     const distance = Math.hypot(dx, dy);
-    const scale = tile.contains(logo) ? 1.16 : 0.9;
+    const scale = tile.contains(logo) ? 1.15 : 0.91;
     logo.animate([
       { transform: "none" },
       { transform: `translate(${dx * 0.018}px, ${dy * 0.018}px) scale(${scale})`, offset: 0.35 },
       { transform: "none" },
-    ], { duration: 380, delay: distance * 0.48, easing: "ease-out" });
+    ], { duration: 360, delay: distance * 0.45, easing: "ease-out" });
   }
 }
 
-function getRowGroups(tiles) {
-  const rows = [];
-  for (const tile of tiles) {
-    const existing = rows.find(r => Math.abs(r[0].offsetTop - tile.offsetTop) <= 3);
-    if (existing) existing.push(tile);
-    else rows.push([tile]);
+function triggerSheen(tile, dir = 1) {
+  const sheen = tile?.querySelector(".skill-sheen");
+  if (!sheen) return;
+  sheen.getAnimations().forEach(a => a.cancel());
+  sheen.animate([
+    { transform: `translateX(${dir >= 0 ? "-130%" : "130%"})`, opacity: 0.9 },
+    { transform: `translateX(${dir >= 0 ? "130%" : "-130%"})`, opacity: 0 },
+  ], { duration: 430, easing: "cubic-bezier(.16, 1, .3, 1)" });
+}
+
+// Find the immediate adjacent tile in any of the 4 directions (left, right, up, down).
+function findNeighbor(rects, slot, dx, dy, touchX) {
+  const src = rects[slot];
+  if (!src) return -1;
+  const cx = src.left + src.width / 2;
+  const cy = src.top + src.height / 2;
+
+  if (Math.abs(dx) >= Math.abs(dy)) {
+    const dir = Math.sign(dx);
+    if (!dir) return -1;
+    let best = -1;
+    let bestDist = Infinity;
+    for (let i = 0; i < rects.length; i++) {
+      if (i === slot) continue;
+      const r = rects[i];
+      const rcy = r.top + r.height / 2;
+      if (Math.abs(rcy - cy) > Math.max(src.height, r.height) * 0.48) continue;
+      const rcx = r.left + r.width / 2;
+      if (dir > 0 && rcx <= cx + 2) continue;
+      if (dir < 0 && rcx >= cx - 2) continue;
+      const dist = dir > 0 ? r.left - src.right : src.left - r.right;
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = i;
+      }
+    }
+    return best;
   }
-  return rows;
+
+  const dir = Math.sign(dy);
+  if (!dir) return -1;
+
+  // Group tiles into visual rows sorted top-to-bottom.
+  const rows = [];
+  rects.forEach((r, idx) => {
+    const row = rows.find(entry => Math.abs(entry.top - r.top) <= 6);
+    if (row) row.indices.push(idx);
+    else rows.push({ top: r.top, indices: [idx] });
+  });
+  rows.sort((a, b) => a.top - b.top);
+
+  const srcRowIdx = rows.findIndex(row => row.indices.includes(slot));
+  const targetRow = rows[srcRowIdx + dir];
+  if (!targetRow) return -1;
+
+  // Prefer the tile directly above/below the user's thumb X coordinate.
+  const probeX = Math.max(src.left + 4, Math.min(src.right - 4, touchX));
+  let best = -1;
+  let bestScore = Infinity;
+  for (const idx of targetRow.indices) {
+    const r = rects[idx];
+    const edgeGap = probeX < r.left ? r.left - probeX : probeX > r.right ? probeX - r.right : 0;
+    const centerDist = Math.abs((r.left + r.right) / 2 - probeX);
+    const score = edgeGap * 1000 + centerDist;
+    if (score < bestScore) {
+      bestScore = score;
+      best = idx;
+    }
+  }
+  return best;
+}
+
+function flipTile(tile, fromRect, toRect, options = {}) {
+  const { duration = 310, easing = "cubic-bezier(.2, 1.14, .3, 1)", zIndex } = options;
+  const dx = fromRect.left - toRect.left + (fromRect.width - toRect.width) / 2;
+  const dy = fromRect.top - toRect.top + (fromRect.height - toRect.height) / 2;
+  const sx = fromRect.width / Math.max(toRect.width, 1);
+  const sy = fromRect.height / Math.max(toRect.height, 1);
+  tile.getAnimations().filter(a => a.id === "skill-flip").forEach(a => a.cancel());
+  const startFrame = {
+    transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`,
+  };
+  const endFrame = { transform: "none" };
+  if (zIndex != null) {
+    startFrame.zIndex = zIndex;
+    endFrame.zIndex = zIndex;
+  }
+  tile.animate([startFrame, endFrame], { id: "skill-flip", duration, easing });
 }
 
 function SkillBoard({ group, index, sounds }) {
@@ -247,25 +325,61 @@ function SkillBoard({ group, index, sounds }) {
       ...group.items.filter(item => !names.includes(item.name))];
   });
   const [picked, setPicked] = useState(null);
-  const [shiftCount, setShiftCount] = useState(0);
+  const [drag, setDrag] = useState(null); // { slot, skill, startRect, fromTop }
+  const [engraveTurn, setEngraveTurn] = useState(0);
   const [announcement, setAnnouncement] = useState("");
+
   const grid = useRef(null);
+  const floatingRef = useRef(null);
   const gesture = useRef(null);
-  const coastTimers = useRef([]);
+  const pendingFlip = useRef(null);
   const suppressClick = useRef(false);
+  const itemsRef = useRef(items);
   const reduced = useReducedMotion();
   const mainSlot = index % 2;
 
-  function stopCoast() {
-    for (const id of coastTimers.current) clearTimeout(id);
-    coastTimers.current = [];
-  }
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+
+  // Run queued FLIP animations synchronously after React commits new slot contents, before paint.
+  useLayoutEffect(() => {
+    const plan = pendingFlip.current;
+    if (!plan || !grid.current) return;
+    pendingFlip.current = null;
+    if (reduced) return;
+
+    const tiles = grid.current.children;
+    for (const move of plan.moves) {
+      const tile = tiles[move.slot];
+      if (!tile) continue;
+      const toRect = move.toRect || tile.getBoundingClientRect();
+      flipTile(tile, move.fromRect, toRect, move.options);
+    }
+    if (plan.placeholderSlot != null) {
+      const slotEl = tiles[plan.placeholderSlot];
+      if (slotEl) {
+        slotEl.getAnimations().filter(a => a.id === "skill-flip").forEach(a => a.cancel());
+        slotEl.animate([
+          { transform: "scale(0.92)", opacity: 0.45 },
+          { transform: "none", opacity: 1 },
+        ], { id: "skill-flip", duration: 220, easing: "cubic-bezier(.22, 1, .36, 1)" });
+      }
+    }
+    if (plan.rippleSlot != null) {
+      ripple(tiles[plan.rippleSlot]);
+    }
+    if (plan.sheenSlot != null) {
+      triggerSheen(tiles[plan.sheenSlot], plan.sheenDir ?? 1);
+    }
+  }, [items, drag, reduced]);
 
   useEffect(() => {
     const element = grid.current;
-    // Vertical page scrolls use pan-y natively; active horizontal swipes & holds lock scroll.
+    // Block native scroll while actively gesturing on a tile (4-way swipe or hold-drag).
     function onTouchMove(event) {
-      if ((gesture.current?.dragging || gesture.current?.swipe) && event.cancelable) {
+      const g = gesture.current;
+      if (g && !g.passthroughScroll && event.cancelable) {
         event.preventDefault();
       }
     }
@@ -273,320 +387,276 @@ function SkillBoard({ group, index, sounds }) {
     return () => {
       element.removeEventListener("touchmove", onTouchMove);
       clearTimeout(gesture.current?.timer);
-      stopCoast();
     };
   }, []);
 
-  function clearLiveDragOffsets() {
+  function clearPullStyles(animateBack = false) {
     if (!grid.current) return;
-    grid.current.classList.remove("is-swiping");
     for (const tile of grid.current.children) {
-      tile.style.removeProperty("--swipe-x");
-      tile.style.removeProperty("--swipe-rot");
-    }
-  }
-
-  function applyLiveDragOffsets(originRowIndex, delta) {
-    if (!grid.current || reduced) return;
-    const tiles = Array.from(grid.current.children);
-    const rows = getRowGroups(tiles);
-    const mainOffset = Math.max(-24, Math.min(24, delta * 0.44));
-    rows.forEach((row, rIdx) => {
-      const dist = Math.abs(rIdx - originRowIndex);
-      const factor = dist === 0 ? 1 : dist === 1 ? 0.38 : 0.2;
-      const ox = mainOffset * factor;
-      const rot = ox * 0.085;
-      for (const tile of row) {
-        tile.style.setProperty("--swipe-x", `${ox.toFixed(2)}px`);
-        tile.style.setProperty("--swipe-rot", `${rot.toFixed(2)}deg`);
-      }
-    });
-  }
-
-  function snapBackOffsets() {
-    if (!grid.current) return;
-    const tiles = Array.from(grid.current.children);
-    for (const tile of tiles) {
-      const prevX = parseFloat(tile.style.getPropertyValue("--swipe-x")) || 0;
-      const prevRot = parseFloat(tile.style.getPropertyValue("--swipe-rot")) || 0;
-      tile.style.removeProperty("--swipe-x");
-      tile.style.removeProperty("--swipe-rot");
-      if (!reduced && Math.abs(prevX) > 0.5) {
+      const prevX = parseFloat(tile.style.getPropertyValue("--pull-tx")) || 0;
+      const prevY = parseFloat(tile.style.getPropertyValue("--pull-ty")) || 0;
+      tile.style.removeProperty("--pull-tx");
+      tile.style.removeProperty("--pull-ty");
+      tile.style.removeProperty("--pull-scale");
+      tile.classList.remove("is-pulling", "is-swap-target");
+      if (animateBack && !reduced && (Math.abs(prevX) > 0.5 || Math.abs(prevY) > 0.5)) {
         tile.animate([
-          { transform: `translate3d(${prevX}px, 0, 0) rotate(${prevRot}deg)` },
+          { transform: `translate3d(${prevX}px, ${prevY}px, 0)` },
           { transform: "none" },
-        ], { id: "skill-swipe", duration: 240, easing: "cubic-bezier(.22, 1.2, .36, 1)" });
-      }
-    }
-    grid.current.classList.remove("is-swiping");
-  }
-
-  function stepBoard(direction, originRowIndex = 0, combo = 0, carryOffset = 0) {
-    if (!grid.current) return;
-    const tiles = Array.from(grid.current.children);
-    const count = tiles.length;
-    const rows = getRowGroups(tiles);
-    const rowOf = new Map();
-    rows.forEach((row, rIdx) => {
-      for (const tile of row) rowOf.set(tile, rIdx);
-    });
-
-    // Clear inline live-drag offsets right before starting the FLIP glide
-    for (const tile of tiles) {
-      tile.style.removeProperty("--swipe-x");
-      tile.style.removeProperty("--swipe-rot");
-    }
-
-    setItems(current => {
-      const next = current.slice();
-      for (let i = 0; i < current.length; i++) {
-        next[(i + direction + current.length) % current.length] = current[i];
-      }
-      return next;
-    });
-    setShiftCount(c => c + direction);
-    sounds.play("tick", { combo });
-    haptic(6);
-
-    if (reduced) return;
-
-    tiles.forEach((tile, i) => {
-      const prevIdx = (i - direction + count) % count;
-      const source = tiles[prevIdx];
-      const tileRow = rowOf.get(tile) ?? 0;
-      const sourceRow = rowOf.get(source) ?? 0;
-      const sameRow = tileRow === sourceRow;
-      const delay = Math.abs(tileRow - originRowIndex) * 18;
-
-      tile.getAnimations().filter(a => a.id === "skill-swipe").forEach(a => a.cancel());
-
-      if (sameRow) {
-        const dist = Math.abs(tileRow - originRowIndex);
-        const rowCarry = carryOffset * (dist === 0 ? 1 : dist === 1 ? 0.38 : 0.2);
-        const startX =
-          source.offsetLeft - tile.offsetLeft +
-          (source.offsetWidth - tile.offsetWidth) / 2 +
-          rowCarry;
-        const sx = source.offsetWidth / Math.max(tile.offsetWidth, 1);
-        tile.animate([
-          {
-            transform: `translate3d(${startX.toFixed(1)}px, 0, 0) scaleX(${sx.toFixed(3)}) scaleY(0.95) rotate(${(-direction * 1.9).toFixed(2)}deg)`,
-          },
-          { transform: "none" },
-        ], {
-          id: "skill-swipe",
-          duration: 310,
-          delay,
-          easing: "cubic-bezier(.2, 1.16, .34, 1)",
-          fill: "backwards",
-        });
-      } else {
-        // Crossed row boundary: glide cleanly in from the leading edge of the new row
-        const dist = Math.abs(tileRow - originRowIndex);
-        const rowCarry = carryOffset * (dist === 0 ? 1 : dist === 1 ? 0.38 : 0.2);
-        const enterX = -direction * 28 + rowCarry * 0.35;
-        tile.animate([
-          {
-            transform: `translate3d(${enterX.toFixed(1)}px, 0, 0) scale(0.86) rotate(${(-direction * 3).toFixed(2)}deg)`,
-            opacity: 0.3,
-          },
-          { transform: "none", opacity: 1 },
-        ], {
-          id: "skill-swipe",
-          duration: 325,
-          delay,
-          easing: "cubic-bezier(.2, 1.15, .34, 1)",
-          fill: "backwards",
-        });
-      }
-    });
-
-    // Spotlight hero card tactile pop + subtle golden sheen sweep
-    const mainTile = tiles[mainSlot];
-    if (mainTile) {
-      const logo = mainTile.querySelector(".skill-symbol");
-      if (logo) {
-        logo.getAnimations().filter(a => a.id === "skill-pop").forEach(a => a.cancel());
-        logo.animate([
-          { transform: "scale(0.82)" },
-          { transform: "scale(1.12)", offset: 0.48 },
-          { transform: "none" },
-        ], { id: "skill-pop", duration: 340, easing: "cubic-bezier(.22, 1, .36, 1)" });
-      }
-      const sheen = mainTile.querySelector(".skill-sheen");
-      if (sheen) {
-        sheen.getAnimations().forEach(a => a.cancel());
-        sheen.animate([
-          { transform: `translateX(${direction > 0 ? "-130%" : "130%"})`, opacity: 0.9 },
-          { transform: `translateX(${direction > 0 ? "130%" : "-130%"})`, opacity: 0 },
-        ], { duration: 440, easing: "cubic-bezier(.16, 1, .3, 1)" });
+        ], { id: "skill-flip", duration: 220, easing: "cubic-bezier(.22, 1.2, .36, 1)" });
       }
     }
   }
 
-  function swap(from, to, origin) {
+  function swapPair(from, to, customFromRect, customToRect, dirHint = 1) {
+    if (from === to || from < 0 || to < 0 || !grid.current) return;
     const tiles = grid.current.children;
-    const next = items.slice();
+    const current = itemsRef.current;
+    const rectA = customFromRect || tiles[from].getBoundingClientRect();
+    const rectB = customToRect || tiles[to].getBoundingClientRect();
+
+    clearPullStyles(false);
+
+    const next = current.slice();
     [next[from], next[to]] = [next[to], next[from]];
+
+    pendingFlip.current = {
+      moves: [
+        { slot: from, fromRect: rectB, options: { duration: 330, zIndex: 2 } },
+        { slot: to, fromRect: rectA, options: { duration: 330, zIndex: 3 } },
+      ],
+      rippleSlot: to,
+      sheenSlot: from === mainSlot || to === mainSlot ? mainSlot : null,
+      sheenDir: dirHint,
+    };
+
+    itemsRef.current = next;
     setItems(next);
     setPicked(null);
-    setAnnouncement(`Swapped ${items[from].name} and ${items[to].name}`);
+    if (from === mainSlot || to === mainSlot) setEngraveTurn(v => v + 1);
+    setAnnouncement(`Swapped ${current[from].name} and ${current[to].name}`);
     sounds.play("drop");
-    haptic([8, 18, 10]);
-    if (reduced) return;
-
-    // The grid slots stay in place. Animate their new contents from the old positions.
-    const a = tiles[from].getBoundingClientRect();
-    const b = tiles[to].getBoundingClientRect();
-    function snap(tile, start, end) {
-      const x = start.left - end.left + (start.width - end.width) / 2;
-      const y = start.top - end.top + (start.height - end.height) / 2;
-      tile.animate([
-        { transform: `translate(${x}px, ${y}px) scale(${start.width / end.width}, ${start.height / end.height})` },
-        { transform: "none" },
-      ], { duration: 360, easing: "cubic-bezier(.2,.9,.25,1.17)" });
-    }
-    snap(tiles[from], b, a);
-    snap(tiles[to], origin || a, b);
-    ripple(tiles[to]);
+    haptic([6, 16, 10]);
   }
 
-  function tap(event, slot) {
-    if (suppressClick.current && event.detail) return;
-    if (picked !== null && picked !== slot) {
-      swap(picked, slot);
-      return;
+  function liveReorder(g, targetSlot) {
+    const fromSlot = g.dragSlot;
+    if (targetSlot === fromSlot || targetSlot < 0 || targetSlot >= g.rects.length) return;
+
+    const current = itemsRef.current;
+    const next = current.slice();
+    const [moved] = next.splice(fromSlot, 1);
+    next.splice(targetSlot, 0, moved);
+
+    // Every tile between fromSlot and targetSlot shifts by 1 slot to open space right under the finger.
+    const moves = [];
+    if (fromSlot < targetSlot) {
+      for (let s = fromSlot; s < targetSlot; s++) {
+        moves.push({
+          slot: s,
+          fromRect: g.rects[s + 1],
+          toRect: g.rects[s],
+          options: { duration: 280, easing: "cubic-bezier(.2, 1.1, .3, 1)" },
+        });
+      }
+    } else {
+      for (let s = targetSlot + 1; s <= fromSlot; s++) {
+        moves.push({
+          slot: s,
+          fromRect: g.rects[s - 1],
+          toRect: g.rects[s],
+          options: { duration: 280, easing: "cubic-bezier(.2, 1.1, .3, 1)" },
+        });
+      }
     }
-    if (!reduced) ripple(event.currentTarget);
-    sounds.play(picked === slot ? "drop" : "lift");
-    haptic(8);
-    setPicked(picked === slot ? null : slot);
+
+    pendingFlip.current = {
+      moves,
+      placeholderSlot: targetSlot,
+    };
+
+    g.dragSlot = targetSlot;
+    g.reorderCombo = (g.reorderCombo || 0) + 1;
+    itemsRef.current = next;
+    setItems(next);
+    setDrag(prev => (prev ? { ...prev, slot: targetSlot } : null));
+    sounds.play("tick", { combo: g.reorderCombo - 1 });
+    haptic(7);
   }
 
   function lift(g) {
-    g.dragging = true;
+    g.mode = "drag";
+    g.dragSlot = g.slot;
+    g.liftX = g.lastX;
+    g.liftY = g.lastY;
+    g.reorderCombo = 0;
+    g.lastMoveTime = 0;
     suppressClick.current = true;
     setPicked(null);
-    g.rects = Array.from(grid.current.children, tile => tile.getBoundingClientRect());
-    g.tile.classList.add("is-lifted");
+    clearPullStyles(false);
+
+    const startRect = g.rects[g.slot];
+    setDrag({
+      slot: g.slot,
+      skill: itemsRef.current[g.slot],
+      startRect,
+      fromTop: g.slot < 2,
+      isMain: g.slot === mainSlot,
+    });
     sounds.play("lift");
-    haptic(12);
+    haptic(14);
   }
 
-  function beginSwipe(g) {
-    clearTimeout(g.timer);
-    suppressClick.current = true;
-    setPicked(null);
-    const tiles = Array.from(grid.current.children);
-    const rows = getRowGroups(tiles);
-    const rowIndex = Math.max(0, rows.findIndex(r => r.includes(g.tile)));
-    grid.current.classList.add("is-swiping");
-    g.swipe = {
-      rowIndex,
-      anchorX: g.x,
-      combo: 0,
-      lastDir: 0,
-    };
+  function updateFloatingTransform(dx, dy, vx = 0, fromTop = false) {
+    const el = floatingRef.current;
+    if (!el) return;
+    const scale = fromTop ? 0.86 : 1.05;
+    const tilt = Math.max(-5, Math.min(5, -1.8 + vx * 3.2));
+    el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${scale}) rotate(${tilt.toFixed(2)}deg)`;
   }
 
-  function updateSwipe(g, x) {
-    const s = g.swipe;
-    const delta = x - s.anchorX;
-    const direction = Math.sign(delta);
-    // Snappy first detent (22px), then smooth rhythmic ratcheting every 52px with no step cap
-    const threshold = s.combo === 0 ? 22 : direction === s.lastDir ? 52 : 24;
+  function updateSwipePreview(g, dx, dy) {
+    const tiles = grid.current?.children;
+    if (!tiles) return;
+    const neighbor = findNeighbor(g.rects, g.slot, dx, dy, g.x);
+    g.neighbor = neighbor;
 
-    if (Math.abs(delta) >= threshold) {
-      const carry = Math.max(-24, Math.min(24, delta * 0.44));
-      s.anchorX = x;
-      s.lastDir = direction;
-      const comboIdx = s.combo;
-      s.combo += 1;
-      stepBoard(direction, s.rowIndex, comboIdx, carry);
-    } else {
-      applyLiveDragOffsets(s.rowIndex, delta);
-    }
-  }
-
-  function computeVelocity(samples, now) {
-    // Keep velocity window fresh (last ~90ms)
-    const cutoff = now - 95;
-    let first = samples[0];
-    for (let i = samples.length - 1; i >= 0; i--) {
-      if (samples[i].t <= cutoff) {
-        first = samples[i];
-        break;
+    // Clear previous target highlight if direction shifted
+    for (let i = 0; i < tiles.length; i++) {
+      if (i !== g.slot && i !== neighbor) {
+        tiles[i].style.removeProperty("--pull-tx");
+        tiles[i].style.removeProperty("--pull-ty");
+        tiles[i].style.removeProperty("--pull-scale");
+        tiles[i].classList.remove("is-swap-target");
       }
-      first = samples[i];
     }
-    const last = samples[samples.length - 1];
-    const dt = last.t - first.t;
-    if (dt < 8) return 0;
-    return (last.x - first.x) / dt; // px/ms
+
+    const horizontal = Math.abs(dx) >= Math.abs(dy);
+    const axisDelta = horizontal ? dx : dy;
+    const srcTile = tiles[g.slot];
+
+    if (neighbor >= 0) {
+      const pull = Math.max(-28, Math.min(28, axisDelta * 0.56));
+      const tx = horizontal ? pull : dx * 0.14;
+      const ty = horizontal ? dy * 0.14 : pull;
+      srcTile.classList.add("is-pulling");
+      srcTile.style.setProperty("--pull-tx", `${tx.toFixed(1)}px`);
+      srcTile.style.setProperty("--pull-ty", `${ty.toFixed(1)}px`);
+      srcTile.style.setProperty("--pull-scale", "1.03");
+
+      const targetTile = tiles[neighbor];
+      const push = -pull * 0.36;
+      targetTile.classList.add("is-swap-target");
+      targetTile.style.setProperty("--pull-tx", `${(horizontal ? push : 0).toFixed(1)}px`);
+      targetTile.style.setProperty("--pull-ty", `${(horizontal ? 0 : push).toFixed(1)}px`);
+      targetTile.style.setProperty("--pull-scale", "0.96");
+    } else {
+      // Soft elastic wall bump if swiping off the outer edge
+      const bump = Math.max(-12, Math.min(12, axisDelta * 0.22));
+      srcTile.classList.add("is-pulling");
+      srcTile.style.setProperty("--pull-tx", `${(horizontal ? bump : 0).toFixed(1)}px`);
+      srcTile.style.setProperty("--pull-ty", `${(horizontal ? 0 : bump).toFixed(1)}px`);
+      srcTile.style.setProperty("--pull-scale", "0.98");
+    }
   }
 
-  function start(event, slot) {
+  function start(event) {
     if (event.button !== 0 || !event.isPrimary || gesture.current) return;
-    stopCoast();
-    const tile = event.currentTarget;
-    const now = event.timeStamp;
+    const tile = event.target.closest(".skill-tile");
+    if (!tile || !grid.current?.contains(tile)) return;
+    const slot = Number(tile.dataset.slot);
+    if (Number.isNaN(slot)) return;
+
+    const rects = Array.from(grid.current.children, el => el.getBoundingClientRect());
     const g = {
-      tile,
       slot,
       id: event.pointerId,
       x: event.clientX,
       y: event.clientY,
-      samples: [{ x: event.clientX, t: now }],
+      lastX: event.clientX,
+      lastY: event.clientY,
+      lastT: event.timeStamp,
+      vx: 0,
+      vy: 0,
+      rects,
+      mode: "pending",
+      neighbor: -1,
+      swapped: false,
+      passthroughScroll: false,
     };
     gesture.current = g;
     suppressClick.current = false;
     sounds.prepare?.();
-    try { tile.setPointerCapture(event.pointerId); } catch { /* Ignore capture rejection */ }
-    g.timer = setTimeout(() => lift(g), 250);
+
+    try { grid.current.setPointerCapture(event.pointerId); } catch { /* Ignore */ }
+    g.timer = setTimeout(() => lift(g), 210);
   }
 
   function move(event) {
     const g = gesture.current;
     if (!g || g.id !== event.pointerId) return;
-    const now = event.timeStamp;
-    g.samples.push({ x: event.clientX, t: now });
-    if (g.samples.length > 8) g.samples.shift();
+
+    const dt = Math.max(1, event.timeStamp - g.lastT);
+    const stepX = event.clientX - g.lastX;
+    const stepY = event.clientY - g.lastY;
+    g.vx = g.vx * 0.4 + (stepX / dt) * 0.6;
+    g.vy = g.vy * 0.4 + (stepY / dt) * 0.6;
+    g.lastX = event.clientX;
+    g.lastY = event.clientY;
+    g.lastT = event.timeStamp;
 
     const dx = event.clientX - g.x;
     const dy = event.clientY - g.y;
 
-    if (g.swipe) {
-      updateSwipe(g, event.clientX);
+    if (g.mode === "drag") {
+      updateFloatingTransform(event.clientX - g.liftX, event.clientY - g.liftY, g.vx, g.slot < 2);
+      // Detect which grid slot the floating card is over and open space live BEFORE release.
+      const target = g.rects.findIndex(r =>
+        event.clientX >= r.left + 2 && event.clientX <= r.right - 2 &&
+        event.clientY >= r.top + 2 && event.clientY <= r.bottom - 2
+      );
+      if (target >= 0 && target !== g.dragSlot && event.timeStamp - g.lastMoveTime > 55) {
+        g.lastMoveTime = event.timeStamp;
+        liveReorder(g, target);
+      }
       return;
     }
 
-    if (!g.dragging) {
-      if (Math.hypot(dx, dy) < 7) return;
+    if (g.swapped) return;
+
+    if (g.mode === "pending") {
+      if (Math.hypot(dx, dy) < 8) return;
       clearTimeout(g.timer);
-      // Generous horizontal angle so natural thumb swipes work effortlessly
-      if (Math.abs(dx) >= Math.abs(dy) * 0.92) {
-        beginSwipe(g);
-        updateSwipe(g, event.clientX);
+      suppressClick.current = true;
+
+      // If swiping vertically outward past the top or bottom row edge (no neighbor), scroll the page smoothly.
+      const initialNeighbor = findNeighbor(g.rects, g.slot, dx, dy, g.x);
+      if (Math.abs(dy) > Math.abs(dx) && initialNeighbor === -1) {
+        g.mode = "edge-scroll";
+        g.passthroughScroll = true;
+        window.scrollBy(0, -stepY);
         return;
       }
-      if (event.pointerType === "touch") {
-        // Yield immediately to native smooth vertical scroll
-        finish(event, true);
-        return;
-      }
-      lift(g);
+
+      g.mode = "swipe";
     }
 
-    g.tile.style.translate = `${dx}px ${dy}px`;
-    const target = g.rects.findIndex(r => event.clientX >= r.left && event.clientX <= r.right &&
-      event.clientY >= r.top && event.clientY <= r.bottom);
-    if (target === g.target) return;
-    grid.current.children[g.target]?.classList.remove("is-target");
-    g.target = target;
-    if (target >= 0 && target !== g.slot) {
-      grid.current.children[target].classList.add("is-target");
-      sounds.play("tick", { combo: 2 });
-      haptic(6);
+    if (g.mode === "edge-scroll") {
+      window.scrollBy(0, -stepY);
+      return;
+    }
+
+    if (g.mode === "swipe") {
+      updateSwipePreview(g, dx, dy);
+      const axisDist = Math.max(Math.abs(dx), Math.abs(dy));
+      if (g.neighbor >= 0 && axisDist >= 30) {
+        const tiles = grid.current.children;
+        const fromRect = tiles[g.slot].getBoundingClientRect();
+        const toRect = tiles[g.neighbor].getBoundingClientRect();
+        const dirHint = Math.abs(dx) >= Math.abs(dy) ? Math.sign(dx) : 1;
+        g.swapped = true;
+        swapPair(g.slot, g.neighbor, fromRect, toRect, dirHint);
+      }
     }
   }
 
@@ -595,144 +665,130 @@ function SkillBoard({ group, index, sounds }) {
     if (!g || g.id !== event.pointerId) return;
     clearTimeout(g.timer);
     gesture.current = null;
+
     try {
-      if (g.tile.hasPointerCapture?.(event.pointerId)) {
-        g.tile.releasePointerCapture(event.pointerId);
+      if (grid.current?.hasPointerCapture?.(event.pointerId)) {
+        grid.current.releasePointerCapture(event.pointerId);
       }
     } catch { /* Already released */ }
 
     if (cancel) suppressClick.current = true;
 
-    if (g.swipe) {
-      const s = g.swipe;
-      const now = event.timeStamp;
-      const vx = cancel ? 0 : computeVelocity(g.samples, now);
-      const residual = event.clientX - s.anchorX;
-
+    if (g.mode === "drag") {
+      const landedSlot = g.dragSlot;
+      const fromRect = floatingRef.current?.getBoundingClientRect() || g.rects[landedSlot];
+      const toRect = g.rects[landedSlot];
+      pendingFlip.current = {
+        moves: [
+          {
+            slot: landedSlot,
+            fromRect,
+            toRect,
+            options: { duration: 290, easing: "cubic-bezier(.2, 1.12, .3, 1)", zIndex: 4 },
+          },
+        ],
+        rippleSlot: cancel ? null : landedSlot,
+        sheenSlot: !cancel && landedSlot === mainSlot ? mainSlot : null,
+      };
+      setDrag(null);
       if (!cancel) {
-        const absV = Math.abs(vx);
-        let extraSteps = reduced ? 0 : absV >= 1.55 ? 3 : absV >= 1.0 ? 2 : absV >= 0.56 ? 1 : 0;
-        const coastDir = Math.sign(vx || s.lastDir || residual);
-        const carry = Math.max(-24, Math.min(24, residual * 0.44));
-
-        // Guarantee a light, fast thumb flick always advances at least once,
-        // and carry forward momentum seamlessly instead of bouncing back first.
-        if (s.combo === 0 && (Math.abs(residual) >= 14 || absV >= 0.22)) {
-          const dir = Math.sign(vx || residual);
-          s.lastDir = dir;
-          s.combo = 1;
-          stepBoard(dir, s.rowIndex, 0, carry);
-        } else if (extraSteps > 0 && coastDir !== 0) {
-          s.lastDir = coastDir;
-          stepBoard(coastDir, s.rowIndex, s.combo, carry);
-          s.combo += 1;
-          extraSteps -= 1;
-        } else {
-          snapBackOffsets();
-        }
-
-        // Momentum flick coasting — like spinning a satisfying game dial
-        if (extraSteps > 0 && coastDir !== 0) {
-          clearLiveDragOffsets();
-          const delays = [105, 240, 415];
-          for (let step = 0; step < extraSteps; step++) {
-            const comboIdx = s.combo + step;
-            const id = setTimeout(() => {
-              stepBoard(coastDir, s.rowIndex, comboIdx, 0);
-            }, delays[step]);
-            coastTimers.current.push(id);
-          }
-          const settleId = setTimeout(() => {
-            sounds.play("drop");
-            haptic(8);
-          }, delays[extraSteps - 1] + 95);
-          coastTimers.current.push(settleId);
-        } else if (s.combo > 0) {
-          clearLiveDragOffsets();
-          const settleId = setTimeout(() => {
-            sounds.play("drop");
-          }, 75);
-          coastTimers.current.push(settleId);
-        }
-
-        if (s.lastDir) {
-          setAnnouncement(`${group.cat} cycled ${s.lastDir > 0 ? "right" : "left"}`);
-        }
-      } else {
-        snapBackOffsets();
+        if (landedSlot === mainSlot || g.slot === mainSlot) setEngraveTurn(v => v + 1);
+        setAnnouncement(`Moved ${itemsRef.current[landedSlot].name}`);
+        sounds.play("drop");
+        haptic([8, 16, 10]);
       }
       return;
     }
 
-    if (!g.dragging) return;
-    const origin = g.tile.getBoundingClientRect();
-    g.tile.style.removeProperty("translate");
-    g.tile.classList.remove("is-lifted");
-    grid.current.children[g.target]?.classList.remove("is-target");
-    if (!cancel && g.target >= 0 && g.target !== g.slot) {
-      swap(g.slot, g.target, origin);
-    } else {
-      if (!cancel) {
-        sounds.play("drop");
-        haptic(8);
+    if (g.mode === "swipe" && !g.swapped) {
+      const dx = event.clientX - g.x;
+      const dy = event.clientY - g.y;
+      const axisDist = Math.max(Math.abs(dx), Math.abs(dy));
+      const speed = Math.hypot(g.vx, g.vy);
+      if (!cancel && g.neighbor >= 0 && (axisDist >= 15 || speed >= 0.24)) {
+        const tiles = grid.current.children;
+        const fromRect = tiles[g.slot].getBoundingClientRect();
+        const toRect = tiles[g.neighbor].getBoundingClientRect();
+        const dirHint = Math.abs(dx) >= Math.abs(dy) ? Math.sign(dx) : 1;
+        swapPair(g.slot, g.neighbor, fromRect, toRect, dirHint);
+      } else {
+        clearPullStyles(true);
       }
-      if (!reduced) {
-        const home = g.tile.getBoundingClientRect();
-        const x = origin.left - home.left;
-        const y = origin.top - home.top;
-        g.tile.animate([
-          { translate: `${x}px ${y}px`, zIndex: 3 },
-          { translate: "0px 0px", zIndex: 3 },
-        ], { duration: 300, easing: "cubic-bezier(.2,.85,.3,1.15)" });
-        if (!cancel) ripple(g.tile);
-      }
+      return;
     }
+
+    clearPullStyles(false);
   }
 
-  const activePip = ((shiftCount % items.length) + items.length) % items.length;
+  function tap(event, slot) {
+    if (suppressClick.current && event.detail) return;
+    if (picked !== null && picked !== slot) {
+      swapPair(picked, slot);
+      return;
+    }
+    if (!reduced) ripple(event.currentTarget);
+    sounds.play(picked === slot ? "drop" : "lift");
+    haptic(8);
+    setPicked(picked === slot ? null : slot);
+  }
 
   return (
     <section className="skill-board" aria-label={group.cat}>
-      <div className="skill-board-head">
-        <h3><span>0{index + 1}</span>{group.cat}</h3>
-        <div className="skill-pips" aria-hidden="true">
-          {items.map((_, pipIdx) => (
-            <span
-              key={pipIdx}
-              className={`skill-pip${pipIdx === activePip ? " is-active" : ""}`}
-            />
-          ))}
-        </div>
+      <h3><span>0{index + 1}</span>{group.cat}</h3>
+      <div
+        ref={grid}
+        className={`skill-grid${drag ? " is-reordering" : ""}`}
+        onPointerDown={start}
+        onPointerMove={move}
+        onPointerUp={event => finish(event, false)}
+        onPointerCancel={event => finish(event, true)}
+        onLostPointerCapture={event => finish(event, true)}
+        onKeyDown={event => {
+          if (event.key === "Escape") setPicked(null);
+        }}
+      >
+        {items.map((skill, slot) => {
+          const isPlaceholder = drag?.slot === slot;
+          return (
+            <GoldButton
+              key={slot}
+              type="button"
+              data-slot={slot}
+              className={`skill-tile${slot === mainSlot ? " skill-main" : ""}${isPlaceholder ? " is-placeholder" : ""}`}
+              style={{ "--accent": colors[skill.name] || "var(--ink)" }}
+              aria-pressed={picked === slot}
+              onContextMenu={event => event.preventDefault()}
+              onClick={event => tap(event, slot)}
+            >
+              {slot < 2 && <Engraving variant={index + slot} rotation={engraveTurn * 22} />}
+              {slot === mainSlot && <span className="skill-sheen" aria-hidden="true" />}
+              <SkillLogo skill={skill} />
+              <span className="skill-name">{skill.name}</span>
+            </GoldButton>
+          );
+        })}
       </div>
-      <div ref={grid} className="skill-grid" onKeyDown={event => {
-        if (event.key === "Escape") setPicked(null);
-        if (event.key === "ArrowRight") {
-          event.preventDefault();
-          stepBoard(1, 0, 0);
-        } else if (event.key === "ArrowLeft") {
-          event.preventDefault();
-          stepBoard(-1, 0, 0);
-        }
-      }}>
-        {items.map((skill, slot) => (
-          <GoldButton key={slot} type="button"
-            className={`skill-tile${slot === mainSlot ? " skill-main" : ""}`}
-            style={{ "--accent": colors[skill.name] || "var(--ink)" }}
-            aria-pressed={picked === slot}
-            onPointerDown={event => start(event, slot)}
-            onPointerMove={move}
-            onPointerCancel={event => finish(event, true)}
-            onLostPointerCapture={event => finish(event, true)}
-            onPointerUp={event => finish(event)}
-            onContextMenu={event => event.preventDefault()}
-            onClick={event => tap(event, slot)}>
-            {slot < 2 && <Engraving variant={index + slot} rotation={shiftCount * 22} />}
-            {slot === mainSlot && <span className="skill-sheen" aria-hidden="true" />}
-            <SkillLogo skill={skill} />
-            <span className="skill-name">{skill.name}</span>
-          </GoldButton>
-        ))}
-      </div>
+
+      {drag && typeof document !== "undefined" && createPortal(
+        <div
+          ref={floatingRef}
+          aria-hidden="true"
+          className={`skill-tile skill-floating is-lifted${drag.isMain ? " skill-main" : ""}${drag.fromTop ? " skill-floating-top" : ""}`}
+          style={{
+            "--accent": colors[drag.skill.name] || "var(--ink)",
+            left: drag.startRect.left,
+            top: drag.startRect.top,
+            width: drag.startRect.width,
+            height: drag.startRect.height,
+          }}
+        >
+          {drag.fromTop && <Engraving variant={index + (drag.isMain ? mainSlot : 1 - mainSlot)} rotation={engraveTurn * 22} />}
+          <SkillLogo skill={drag.skill} />
+          <span className="skill-name">{drag.skill.name}</span>
+        </div>,
+        document.body
+      )}
+
       <span className="skill-status" role="status">{announcement}</span>
     </section>
   );
@@ -754,7 +810,6 @@ export default function MobileSkills({ groups, children }) {
           Sound {sounds.enabled ? "on" : "off"}
         </GoldButton>
       </div>
-      <p className="skill-hint">Swipe to cycle · hold to drag · tap two to swap.</p>
       {groups.map((group, index) => (
         <SkillBoard key={group.cat} group={group} index={index} sounds={sounds} />
       ))}
